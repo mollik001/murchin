@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:murcin/const/service/endpoint.dart';
 import 'package:murcin/const/service/shared_preference_helper.dart';
+import 'package:murcin/features/market/events/screens/event_screen.dart';
 
 class HomeController extends GetxController {
   final selectedPlatform = 0.obs; // 0: All, 1: Polymarket, 2: Kalshi
@@ -1038,8 +1039,45 @@ class HomeController extends GetxController {
 
   // ================= SEARCH =================
 
-  Future<void> searchPolymarketEvents(String query) async {
-    if (query.trim().isEmpty) {
+  String mapCategoryToSubcategory(String category) {
+    switch (category.trim()) {
+      case 'Politics':
+        return 'politics';
+      case 'Sports':
+        return 'sports';
+      case 'Crypto':
+        return 'crypto';
+      case 'Finance':
+        return 'finance';
+      case 'Geopolitics':
+        return 'geopolitics';
+      case 'Tech':
+        return 'tech';
+      case 'Culture':
+        return 'culture';
+      case 'World':
+        return 'world';
+      case 'Economy':
+        return 'economy';
+      case 'Climate & Science':
+      case 'Climate':
+        return 'climate';
+      case 'Economics':
+        return 'economics';
+      case 'Companies':
+        return 'companies';
+      case 'Financials':
+        return 'financials';
+      case 'Tech & Science':
+        return 'tech';
+      default:
+        return category.trim().toLowerCase();
+    }
+  }
+
+  Future<void> searchPolymarketEvents(String query, {String? category, String? subcategory}) async {
+    _debounceTimer?.cancel();
+    if (query.trim().isEmpty && (subcategory == null || subcategory.trim().isEmpty)) {
       isSearching.value = false;
       _searchResults.clear();
       return;
@@ -1049,22 +1087,73 @@ class HomeController extends GetxController {
       isSearching.value = true;
       isPageLoading.value = true;
 
-      final url =
-          '${Urls.baseUrl}/api/trade/title-search/?query=${Uri.encodeComponent(query)}';
-      print("Searching for: $query");
-      print("API URL: $url");
+      // Determine category (platform) and subcategory (section: finance, sports, politics, etc.):
+      String resolvedCategory = category ?? 'all';
+      String? resolvedSubcategory = subcategory;
+
+      if (Get.isRegistered<EventsController>()) {
+        final eventsCtrl = Get.find<EventsController>();
+        final platformIndex = eventsCtrl.selectedPlatform.value;
+        resolvedCategory = category ??
+            (platformIndex == 1
+                ? 'polymarket'
+                : platformIndex == 2
+                    ? 'kalshi'
+                    : 'all');
+
+        if (resolvedSubcategory == null || resolvedSubcategory.trim().isEmpty) {
+          final activeCat = eventsCtrl.selectedCategory.value;
+          if (activeCat.toLowerCase() != 'trending') {
+            resolvedSubcategory = mapCategoryToSubcategory(activeCat);
+          }
+        }
+      } else {
+        resolvedCategory = category ??
+            (selectedPlatform.value == 1
+                ? 'polymarket'
+                : selectedPlatform.value == 2
+                    ? 'kalshi'
+                    : 'all');
+      }
+
+      final url = Urls.titleSearchUrl(
+        query: query.trim().isNotEmpty ? query.trim() : null,
+        category: resolvedCategory,
+        subcategory: resolvedSubcategory,
+      );
+
+      debugPrint("==================== [TITLE SEARCH API REQUEST] ====================");
+      debugPrint("🔍 Query: '$query'");
+      debugPrint("🏷️ Category: '$resolvedCategory'");
+      debugPrint("📂 Subcategory: '${resolvedSubcategory ?? 'none'}'");
+      debugPrint("🌐 Full URL: $url");
+      debugPrint("====================================================================");
 
       final response = await http.get(Uri.parse(url));
 
-      print("Search response status: ${response.statusCode}");
+      debugPrint("==================== [TITLE SEARCH API RESPONSE] ====================");
+      debugPrint("📡 Status Code: ${response.statusCode}");
+      debugPrint("📦 Raw Body: ${response.body}");
+      debugPrint("=====================================================================");
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final polymarketEvents = data['polymarket_events'] as List<dynamic>? ?? [];
-        final kalshiEvents = data['kalshi_events'] as List<dynamic>? ?? [];
+        
+        // Handle both response structures:
+        // Structure A: { "results": { "polymarket_events": [...], "kalshi_events": [...] } }
+        // Structure B: { "polymarket_events": [...], "kalshi_events": [...] }
+        final Map<String, dynamic> targetMap = (data['results'] is Map<String, dynamic>)
+            ? data['results'] as Map<String, dynamic>
+            : data as Map<String, dynamic>;
+
+        final polymarketEvents = targetMap['polymarket_events'] as List<dynamic>? ?? [];
+        final kalshiEvents = targetMap['kalshi_events'] as List<dynamic>? ?? [];
+
+        debugPrint("📊 Decoded Polymarket Events Count: ${polymarketEvents.length}");
+        debugPrint("📊 Decoded Kalshi Events Count: ${kalshiEvents.length}");
 
         if (polymarketEvents.isEmpty && kalshiEvents.isEmpty) {
-          print("No search results found for: $query");
+          debugPrint("⚠️ No search results found for query: '$query', category: '$resolvedCategory'");
           _searchResults.clear();
           isPageLoading.value = false;
           return;
@@ -1251,14 +1340,17 @@ class HomeController extends GetxController {
   }
 
   void onSearchQueryChanged(String query) {
+    debugPrint("⌨️ [Search Input Changed]: '$query'");
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
 
     _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+      debugPrint("⏳ [Search Debounce Complete] Triggering search for: '$query'");
       searchPolymarketEvents(query);
     });
   }
 
   void clearSearch() {
+    debugPrint("🧹 [Clear Search Triggered]");
     searchController.clear();
     _debounceTimer?.cancel();
     isSearching.value = false;

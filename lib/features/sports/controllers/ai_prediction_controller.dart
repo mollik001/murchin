@@ -26,6 +26,7 @@ class AiPredictionController extends GetxController {
     required String? totalOver,
     required String? totalUnder,
     bool isMlb = false,
+    bool isNfl = false,
   }) async {
     // Create cache key for deduplication
     final cacheKey = '${awayTeam}_vs_${homeTeam}';
@@ -93,10 +94,12 @@ class AiPredictionController extends GetxController {
         'market_values': marketValues,
       };
 
-      final url = isMlb ? Urls.mlbAiGameLinesUrl : Urls.aiSportsbookGameLinesUrl;
+      final url = isNfl
+          ? Urls.nflAiGameLinesUrl
+          : (isMlb ? Urls.mlbAiGameLinesUrl : Urls.aiSportsbookGameLinesUrl);
 
       print("=== Fetching AI Predictions ===");
-      print("Type: ${isMlb ? 'MLB' : 'NBA/General'}");
+      print("Type: ${isNfl ? 'NFL' : (isMlb ? 'MLB' : 'NBA/General')}");
       print("URL: $url");
       print("Request Body: $requestBody");
 

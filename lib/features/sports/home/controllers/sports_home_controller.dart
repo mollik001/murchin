@@ -20,10 +20,12 @@ class SportsHomeController extends GetxController {
 
   final RxList<SportsbookEvent> _sportsbookEvents = <SportsbookEvent>[].obs;
   final RxList<SportsbookEvent> _mlbEvents = <SportsbookEvent>[].obs;
+  final RxList<SportsbookEvent> _nflEvents = <SportsbookEvent>[].obs;
   final RxList<SportsbookEvent> _searchResults = <SportsbookEvent>[].obs;
 
   List<SportsbookEvent> get sportsbookEvents => _sportsbookEvents;
   List<SportsbookEvent> get mlbEvents => _mlbEvents;
+  List<SportsbookEvent> get nflEvents => _nflEvents;
   List<SportsbookEvent> get searchResults => _searchResults;
 
   // Track if initial cache load is complete
@@ -32,6 +34,7 @@ class SportsHomeController extends GetxController {
 
   String? nextPageUrl;
   String? mlbNextPageUrl;
+  String? nflNextPageUrl;
 
   List<Map<String, dynamic>> get savedFanduelEvents => _savedFanduelEvents;
   List<Map<String, dynamic>> get savedDraftkingsEvents => _savedDraftkingsEvents;
@@ -53,6 +56,10 @@ class SportsHomeController extends GetxController {
   // MLB events caching
   static const String _mlbCacheKey = 'cached_mlb_events_v1';
   static const String _mlbCacheTimestampKey = 'cached_mlb_timestamp_v1';
+
+  // NFL events caching
+  static const String _nflCacheKey = 'cached_nfl_events_v1';
+  static const String _nflCacheTimestampKey = 'cached_nfl_timestamp_v1';
   
   static const Duration _cacheDuration = Duration(hours: 12);
   static const int _maxCachedEvents = 50; // Increased to cache more events
@@ -78,7 +85,16 @@ class SportsHomeController extends GetxController {
       }
     });
 
-    // Load cached sportsbook events first
+    // Load cached NFL events first
+    loadCachedNflEvents().then((hasValidCache) async {
+      if (hasValidCache) {
+        _fetchNflEventsInBackground();
+      } else {
+        await fetchNflEvents();
+      }
+    });
+
+    // Load cached sportsbook events
     loadCachedSportsbookEvents().then((hasValidCache) async {
       if (hasValidCache) {
         // Fetch fresh data in background without replacing cached data immediately
@@ -249,6 +265,71 @@ class SportsHomeController extends GetxController {
     }
   }
 
+  /// Fetch NFL events in background
+  Future<void> _fetchNflEventsInBackground() async {
+    try {
+      print("=== Fetching NFL Events in Background ===");
+      print("URL: ${Urls.nflSportsbookModelUrl}");
+
+      final response = await http.get(Uri.parse(Urls.nflSportsbookModelUrl));
+      print("Response Status: ${response.statusCode}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final sportsbookResponse = SportsbookResponse.fromJson(data);
+
+        List<SportsbookEvent> eventsList = sportsbookResponse.events
+            .where((event) => _isCurrentOrUpcomingDate(event.date))
+            .toList();
+
+        if (eventsList.isNotEmpty) {
+          // Preserve AI data from cached NFL events
+          for (int i = 0; i < eventsList.length; i++) {
+            final freshEvent = eventsList[i];
+            final cachedEventIndex = _nflEvents.indexWhere(
+              (e) => e.eventId == freshEvent.eventId,
+            );
+
+            if (cachedEventIndex != -1) {
+              final cachedEvent = _nflEvents[cachedEventIndex];
+              List<Bookmark> mergedBookmarks = [];
+              for (int j = 0; j < freshEvent.bookmark.length; j++) {
+                final freshBookmark = freshEvent.bookmark[j];
+                final cachedBookmark = cachedEvent.bookmark.length > j ? cachedEvent.bookmark[j] : null;
+
+                if (cachedBookmark != null) {
+                  mergedBookmarks.add(freshBookmark.copyWith(
+                    aiSpreadAway: cachedBookmark.aiSpreadAway ?? freshBookmark.aiSpreadAway,
+                    aiSpreadHome: cachedBookmark.aiSpreadHome ?? freshBookmark.aiSpreadHome,
+                    aiMoneylineAway: cachedBookmark.aiMoneylineAway ?? freshBookmark.aiMoneylineAway,
+                    aiMoneylineHome: cachedBookmark.aiMoneylineHome ?? freshBookmark.aiMoneylineHome,
+                    aiTotalOver: cachedBookmark.aiTotalOver ?? freshBookmark.aiTotalOver,
+                    aiTotalUnder: cachedBookmark.aiTotalUnder ?? freshBookmark.aiTotalUnder,
+                  ));
+                } else {
+                  mergedBookmarks.add(freshBookmark);
+                }
+              }
+
+              eventsList[i] = freshEvent.copyWith(
+                bookmark: mergedBookmarks,
+              );
+            }
+          }
+
+          _nflEvents.assignAll(eventsList);
+          _nflEvents.refresh();
+          nflNextPageUrl = sportsbookResponse.next;
+
+          print("Background NFL events loaded!");
+          update();
+        }
+      }
+    } catch (e) {
+      print("Error fetching NFL events in background: $e");
+    }
+  }
+
   /// Fetch sportsbook events from API
   /// Helper method to check if a date string is now or in the future
   /// Returns true if the event time is >= current time OR within live grace period
@@ -369,6 +450,49 @@ class SportsHomeController extends GetxController {
       }
     } catch (e) {
       print("Error fetching MLB events: $e");
+      if (!backgroundOnly) hasError.value = true;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Fetch NFL events
+  Future<void> fetchNflEvents({bool backgroundOnly = false}) async {
+    if (!backgroundOnly) {
+      isLoading.value = true;
+      hasError.value = false;
+    }
+
+    try {
+      print("=== Fetching NFL Events ===");
+      print("URL: ${Urls.nflSportsbookModelUrl}");
+
+      final response = await http.get(Uri.parse(Urls.nflSportsbookModelUrl));
+      print("NFL Events Response Status: ${response.statusCode}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final sportsbookResponse = SportsbookResponse.fromJson(data);
+
+        List<SportsbookEvent> eventsList = sportsbookResponse.events
+            .where((event) => _isCurrentOrUpcomingDate(event.date))
+            .toList();
+
+        print("Total NFL Events received: ${sportsbookResponse.events.length}, filtered upcoming: ${eventsList.length}");
+
+        if (eventsList.isNotEmpty) {
+          _nflEvents.assignAll(eventsList);
+          nflNextPageUrl = sportsbookResponse.next;
+          
+          cacheNflEvents();
+        }
+        update();
+      } else {
+        print("Failed to fetch NFL events with status: ${response.statusCode}");
+        if (!backgroundOnly) hasError.value = true;
+      }
+    } catch (e) {
+      print("Error fetching NFL events: $e");
       if (!backgroundOnly) hasError.value = true;
     } finally {
       isLoading.value = false;
@@ -581,6 +705,28 @@ class SportsHomeController extends GetxController {
       }
     } catch (e) {
       print("Error loading more MLB events: $e");
+    } finally {
+      isRefreshing.value = false;
+    }
+  }
+
+  /// Load more NFL events
+  Future<void> loadMoreNflEvents() async {
+    if (nflNextPageUrl == null || isRefreshing.value) return;
+
+    try {
+      isRefreshing.value = true;
+      final response = await http.get(Uri.parse(nflNextPageUrl!));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final sportsbookResponse = SportsbookResponse.fromJson(data);
+
+        _nflEvents.addAll(sportsbookResponse.events);
+        nflNextPageUrl = sportsbookResponse.next;
+      }
+    } catch (e) {
+      print("Error loading more NFL events: $e");
     } finally {
       isRefreshing.value = false;
     }
@@ -1006,6 +1152,56 @@ class SportsHomeController extends GetxController {
     }
   }
 
+  /// Load cached NFL events
+  Future<bool> loadCachedNflEvents() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedTimestampStr = prefs.getString(_nflCacheTimestampKey);
+
+      if (cachedTimestampStr == null) return false;
+
+      final timestamp = DateTime.parse(cachedTimestampStr);
+      final now = DateTime.now();
+
+      if (now.difference(timestamp) > _cacheDuration) return false;
+
+      final cachedData = prefs.getString(_nflCacheKey);
+      if (cachedData == null) return false;
+
+      final List decoded = jsonDecode(cachedData);
+      final eventsList = decoded.map((e) => SportsbookEvent.fromJson(Map<String, dynamic>.from(e))).toList();
+
+      if (eventsList.isNotEmpty) {
+        _nflEvents.assignAll(eventsList);
+        update();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print("Error loading cached NFL events: $e");
+      return false;
+    }
+  }
+
+  /// Cache NFL events to local storage
+  Future<void> cacheNflEvents() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<Map<String, dynamic>> dataToCache = [];
+      for (int i = 0; i < _nflEvents.length && i < _maxCachedEvents; i++) {
+        dataToCache.add(_nflEvents[i].toJson());
+      }
+
+      if (dataToCache.isEmpty) return;
+
+      await prefs.setString(_nflCacheKey, jsonEncode(dataToCache));
+      await prefs.setString(_nflCacheTimestampKey, DateTime.now().toIso8601String());
+      print("Cached ${dataToCache.length} NFL events");
+    } catch (e) {
+      print("Error caching NFL events: $e");
+    }
+  }
+
   /// Search sportsbook events
   Future<void> searchSportsbookEvents(String query) async {
     if (query.trim().isEmpty) {
@@ -1017,15 +1213,19 @@ class SportsHomeController extends GetxController {
 
     try {
       isSearching.value = true;
-      print("=== Searching Sportsbook Events ===");
-      print("Query: $query");
-
       final url = '${Urls.sportsbookSearchUrl}?query=${Uri.encodeComponent(query)}';
-      print("URL: $url");
+      
+      debugPrint("==================== [SPORTSBOOK SEARCH API REQUEST] ====================");
+      debugPrint("🔍 Query: '$query'");
+      debugPrint("🌐 Full URL: $url");
+      debugPrint("=========================================================================");
 
       final response = await http.get(Uri.parse(url));
 
-      print("Response Status: ${response.statusCode}");
+      debugPrint("==================== [SPORTSBOOK SEARCH API RESPONSE] ====================");
+      debugPrint("📡 Status Code: ${response.statusCode}");
+      debugPrint("📦 Raw Body: ${response.body}");
+      debugPrint("==========================================================================");
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -1151,12 +1351,16 @@ class SportsHomeController extends GetxController {
         final data = jsonDecode(response.body);
         print("Response Body: $data");
 
-        // Get only sportsbook_events from the response
-        final sportsbookEvents = data['sportsbook_events'] as List<dynamic>?;
+        // Get sportsbook_events, mlb_sportsbook_events, and nfl_sportsbook_events from the response
+        final sportsbookEvents = [
+          if (data['nfl_sportsbook_events'] is List) ...data['nfl_sportsbook_events'],
+          if (data['mlb_sportsbook_events'] is List) ...data['mlb_sportsbook_events'],
+          if (data['sportsbook_events'] is List) ...data['sportsbook_events'],
+        ];
 
         // Only clear and rebuild from API if sportsbook events were returned
-        if (sportsbookEvents != null && sportsbookEvents.isNotEmpty) {
-          print("Found ${sportsbookEvents.length} saved sportsbook events");
+        if (sportsbookEvents.isNotEmpty) {
+          print("Found ${sportsbookEvents.length} saved sportsbook events (NFL/MLB/NBA)");
 
           _savedFanduelEventIds.clear();
           _savedDraftkingsEventIds.clear();
@@ -1627,6 +1831,7 @@ class SportsHomeController extends GetxController {
     required String eventId,
     required String marketPlace,
     bool isMlb = false,
+    bool isNfl = false,
     String? title,
     String? subtitle,
     String? endDate,
@@ -1635,7 +1840,7 @@ class SportsHomeController extends GetxController {
     String? team,
     Map<String, dynamic>? bookmark,
   }) async {
-    print('💾 saveEvent called - eventId: $eventId, marketPlace: $marketPlace, isMlb: $isMlb');
+    print('💾 saveEvent called - eventId: $eventId, marketPlace: $marketPlace, isMlb: $isMlb, isNfl: $isNfl');
     print('💾 Current saved IDs - FanDuel: $_savedFanduelEventIds, DraftKings: $_savedDraftkingsEventIds, BetMGM: $_savedBetMgmEventIds');
     
     try {
@@ -1648,7 +1853,18 @@ class SportsHomeController extends GetxController {
       print("Token: ${token?.substring(0, 20)}...");
 
       http.Response response;
-      if (isMlb) {
+      if (isNfl) {
+        var request = http.MultipartRequest('POST', Uri.parse(url));
+        request.headers.addAll({
+          'Authorization': 'Bearer $token',
+        });
+        request.fields['event_id'] = eventId;
+        request.fields['market_place'] = 'NFL_SportsBook';
+
+        final streamedResponse = await request.send();
+        response = await http.Response.fromStream(streamedResponse);
+        print("Request Fields (NFL - Multipart): {event_id: $eventId, market_place: NFL_SportsBook}");
+      } else if (isMlb) {
         var request = http.MultipartRequest('POST', Uri.parse(url));
         request.headers.addAll({
           'Authorization': 'Bearer $token',

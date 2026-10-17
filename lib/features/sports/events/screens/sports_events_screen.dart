@@ -44,10 +44,9 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
     }
 
     // Fetch data if not already loaded
-    // HIDING NBA sportsbook fetch - only MLB now
-    // if (sportsController.sportsbookEvents.isEmpty && !sportsController.isLoading.value) {
-    //   sportsController.fetchSportsbookEvents();
-    // }
+    if (sportsController.nflEvents.isEmpty && !sportsController.isLoading.value) {
+      sportsController.fetchNflEvents();
+    }
     
     if (sportsController.mlbEvents.isEmpty && !sportsController.isLoading.value) {
       sportsController.fetchMlbEvents();
@@ -68,28 +67,38 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
     if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200 &&
         !sportsController.isRefreshing.value) { 
       
-// MLB section (previously NBA Odds at index 0, MLB now at index 0)
+       // Index 0: NFL, Index 1: MLB
        if (selectedCategoryIndex == 0) {
+         if (sportsController.nflNextPageUrl != null) {
+           sportsController.loadMoreNflEvents();
+           _hasShownEndSnackbar = false;
+         } else if (!_hasShownEndSnackbar && mounted) {
+           _hasShownEndSnackbar = true;
+           Get.snackbar(
+             'End of list',
+             'You have reached the end',
+             snackPosition: SnackPosition.BOTTOM,
+             duration: const Duration(seconds: 2),
+             margin: const EdgeInsets.all(16),
+             borderRadius: 8,
+           );
+         }
+       } else if (selectedCategoryIndex == 1) {
          if (sportsController.mlbNextPageUrl != null) {
            sportsController.loadMoreMlbEvents();
            _hasShownEndSnackbar = false;
+         } else if (!_hasShownEndSnackbar && mounted) {
+           _hasShownEndSnackbar = true;
+           Get.snackbar(
+             'End of list',
+             'You have reached the end',
+             snackPosition: SnackPosition.BOTTOM,
+             duration: const Duration(seconds: 2),
+             margin: const EdgeInsets.all(16),
+             borderRadius: 8,
+           );
          }
        }
-       
-       if (selectedCategoryIndex == 0 && sportsController.mlbNextPageUrl == null) {
-        // Show snackbar only once when reaching end
-        if (!_hasShownEndSnackbar && mounted) {
-          _hasShownEndSnackbar = true;
-          Get.snackbar(
-            'End of list',
-            'You have reached the end',
-            snackPosition: SnackPosition.BOTTOM,
-            duration: const Duration(seconds: 2),
-            margin: const EdgeInsets.all(16),
-            borderRadius: 8,
-          );
-        }
-      }
     }
   }
 
@@ -99,9 +108,8 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
   final Color betmgmBgColor = const Color(0xFFA79D2C);
 
   final List<String> platformTabs = ['All Platforms', 'DraftKings', 'FanDuel', 'BetMGM'];
-  // HIDING NBA sections - only showing MLB for now
-  // final List<String> categoryTabs = ['NBA Odds', 'NBA Finals', 'MLB'];
-  final List<String> categoryTabs = ['MLB'];
+  // First NFL, then MLB
+  final List<String> categoryTabs = ['NFL', 'MLB'];
   int selectedCategoryIndex = 0;
 
   Widget _buildSearchBar() {
@@ -225,16 +233,20 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
 
 return GetBuilder<NbaFinalsOddsController>(
                         builder: (nbaController) {
-                          // For MLB category (previously index 2, now index 0)
-                          // HIDING NBA sections - only MLB shown
+                          final isNflSelected = selectedCategoryIndex == 0;
+                          final events = isNflSelected 
+                              ? sportsController.nflEvents 
+                              : sportsController.mlbEvents;
+                          final tabTitle = isNflSelected ? 'NFL Odds 2026' : 'MLB Odds 2026';
+
                           // Build cards once and reuse
                           final cards = _buildSportsbookCards(
-                            events: sportsController.mlbEvents,
-                            title: 'MLB Odds 2026',
+                            events: events,
+                            title: tabTitle,
                           );
 
                           // Show loading indicator while events are loading
-                          if (sportsController.isLoading.value && sportsController.mlbEvents.isEmpty) {
+                          if (sportsController.isLoading.value && events.isEmpty) {
                             return Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -689,15 +701,14 @@ return GetBuilder<NbaFinalsOddsController>(
     );
   }
 
-  /// Get MLB events based on platform selection
-  // NBA Finals category (index 1) and NBA Odds (index 0) sections hidden - only MLB (now index 0)
+  /// Get events based on platform and category selection
   List<Map<String, dynamic>> _getCurrentEvents() {
     final platform = controller.selectedPlatform.value;
     print('=== _getCurrentEvents: platform=$platform, category=$selectedCategoryIndex ===');
     
-    // For MLB category (now at index 0)
-    final sportsbookEvents = sportsController.mlbEvents;
-    final defaultTitle = 'MLB Odds 2026'; // Only MLB shown
+    final isNflSelected = selectedCategoryIndex == 0;
+    final sportsbookEvents = isNflSelected ? sportsController.nflEvents : sportsController.mlbEvents;
+    final defaultTitle = isNflSelected ? 'NFL Odds 2026' : 'MLB Odds 2026';
 
     if (platform == 1) {
       // Index 1 = DraftKings
@@ -1129,7 +1140,9 @@ return GetBuilder<NbaFinalsOddsController>(
                 platformTagBgColor: isFanduel ? AppColors.fanduelColor : (isBetMgm ? AppColors.betmgmColor : AppColors.draftkingsColor),
                 platformTagBorderColor: Colors.black,
                 platform: marketPlace,
-                iconAsset: 'assets/images/mlb.png', // Only MLB shown, so always use MLB icon
+                iconAsset: title.toUpperCase().contains('NFL') 
+                    ? 'assets/images/nfl.png' 
+                    : 'assets/images/mlb.png',
                 isSaved: isSaved,
                 eventId: event.eventId,
                 bookmark: bookmarkData,
@@ -1218,6 +1231,7 @@ return GetBuilder<NbaFinalsOddsController>(
 
                       print('✅ Saving event: $eventId on $platform');
 
+                      final isNfl = title.toUpperCase().contains('NFL');
                       final isMlb = iconAsset.toLowerCase().contains('mlb') || 
                                     title.toUpperCase().contains('MLB');
 
@@ -1226,6 +1240,7 @@ return GetBuilder<NbaFinalsOddsController>(
                         eventId: eventId,
                         marketPlace: platform,
                         isMlb: isMlb,
+                        isNfl: isNfl,
                         title: title,
                         subtitle: subtitle,
                         endDate: date,

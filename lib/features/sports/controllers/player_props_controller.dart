@@ -38,15 +38,16 @@ class PlayerPropsController extends GetxController {
     required String eventId,
     required String platform,
     bool isMlb = false,
+    bool isNfl = false,
   }) async {
     try {
       isLoading.value = true;
       print('=== Fetching Player Props ===');
-      print('Event ID: $eventId, Platform: $platform, isMlb: $isMlb');
+      print('Event ID: $eventId, Platform: $platform, isMlb: $isMlb, isNfl: $isNfl');
 
-      final endpoint = isMlb 
-          ? 'api/trade/mlb-players-data' 
-          : 'api/trade/sportsbook-players-data';
+      final endpoint = isNfl
+          ? 'api/trade/nfl-players-data'
+          : (isMlb ? 'api/trade/mlb-players-data' : 'api/trade/sportsbook-players-data');
           
       final url = '${Urls.baseUrl}/$endpoint/$eventId/$platform/';
       print('URL: $url');
@@ -106,6 +107,23 @@ class PlayerPropsController extends GetxController {
       case 'pitcher_outs': return 'Pitcher Outs';
       case 'pitcher_earned_runs': return 'Pitcher Earned Runs';
       case 'pitcher_hits_allowed': return 'Pitcher Hits Allowed';
+      // NFL Categories
+      case 'player_pass_attempts': return 'Pass Attempts';
+      case 'player_pass_completions': return 'Pass Completions';
+      case 'player_pass_interceptions': return 'Pass Interceptions';
+      case 'player_pass_rush_yds': return 'Pass + Rush Yards';
+      case 'player_pass_rush_reception_yds': return 'Pass + Rush + Rec Yards';
+      case 'player_pass_tds': return 'Pass Touchdowns';
+      case 'player_pass_yds': return 'Pass Yards';
+      case 'player_receptions': return 'Receptions';
+      case 'player_reception_yds': return 'Reception Yards';
+      case 'player_rush_attempts': return 'Rush Attempts';
+      case 'player_rush_reception_yds': return 'Rush + Reception Yards';
+      case 'player_rush_yds': return 'Rush Yards';
+      case 'player_tds_over': return 'Touchdowns Over';
+      case 'player_1st_td': return '1st Touchdown Scorer';
+      case 'player_anytime_td': return 'Anytime Touchdown Scorer';
+      case 'player_last_td': return 'Last Touchdown Scorer';
       default: return category.replaceAll('_', ' ').capitalizeFirst ?? category;
     }
   }
@@ -132,6 +150,7 @@ class PlayerPropsController extends GetxController {
     required String category,
     required List<String> teamNames,
     bool isMlb = false,
+    bool isNfl = false,
   }) async {
     try {
       final propsData = _playerProps.value?.getPropsByCategory(category);
@@ -188,8 +207,8 @@ class PlayerPropsController extends GetxController {
       }
 
       // Get endpoint and title for this category
-      final endpoint = PlayerPropsResponse.getEndpointForCategory(category, isMlb: isMlb);
-      final title = PlayerPropsResponse.getTitleForCategory(category, isMlb: isMlb);
+      final endpoint = PlayerPropsResponse.getEndpointForCategory(category, isMlb: isMlb, isNfl: isNfl);
+      final title = PlayerPropsResponse.getTitleForCategory(category, isMlb: isMlb, isNfl: isNfl);
 
       // Build request body
       final requestBody = {
@@ -200,10 +219,11 @@ class PlayerPropsController extends GetxController {
       };
 
       final mlbBaseUrl = 'https://ai.pickfair.ai/api/v1/mlb';
-      final url = '${isMlb ? mlbBaseUrl : Urls.aiBaseUrl}$endpoint';
+      final baseApiUrl = isNfl ? Urls.nflAiBaseUrl : (isMlb ? mlbBaseUrl : Urls.aiBaseUrl);
+      final url = '$baseApiUrl$endpoint';
 
       print('=== Fetching AI for Player Props (Type 1) ===');
-      print('Category: $category, MLB: $isMlb');
+      print('Category: $category, MLB: $isMlb, NFL: $isNfl');
       print('URL: $url');
       print('Request Body: $requestBody');
 
@@ -262,6 +282,7 @@ class PlayerPropsController extends GetxController {
     required String category,
     required List<String> teamNames,
     bool isMlb = false,
+    bool isNfl = false,
   }) async {
     try {
       final propsData = _playerProps.value?.getPropsByCategory(category);
@@ -302,8 +323,8 @@ class PlayerPropsController extends GetxController {
       }
 
       // Get endpoint and title for this category
-      final endpoint = PlayerPropsResponse.getEndpointForCategory(category, isMlb: isMlb);
-      final title = PlayerPropsResponse.getTitleForCategory(category, isMlb: isMlb);
+      final endpoint = PlayerPropsResponse.getEndpointForCategory(category, isMlb: isMlb, isNfl: isNfl);
+      final title = PlayerPropsResponse.getTitleForCategory(category, isMlb: isMlb, isNfl: isNfl);
 
       // Build request body
       final requestBody = {
@@ -315,10 +336,11 @@ class PlayerPropsController extends GetxController {
       };
 
       final mlbBaseUrl = 'https://ai.pickfair.ai/api/v1/mlb';
-      final url = '${isMlb ? mlbBaseUrl : Urls.aiBaseUrl}$endpoint';
+      final baseApiUrl = isNfl ? Urls.nflAiBaseUrl : (isMlb ? mlbBaseUrl : Urls.aiBaseUrl);
+      final url = '$baseApiUrl$endpoint';
 
       print('=== Fetching AI for Player Props (Type 2) ===');
-      print('Category: $category, MLB: $isMlb');
+      print('Category: $category, MLB: $isMlb, NFL: $isNfl');
       print('URL: $url');
       print('Request Body: $requestBody');
 
@@ -391,6 +413,7 @@ class PlayerPropsController extends GetxController {
     required String category,
     required List<String> teamNames,
     bool isMlb = false,
+    bool isNfl = false,
   }) async {
     final propsData = _playerProps.value?.getPropsByCategory(category);
     if (propsData == null || propsData.isEmpty) return;
@@ -399,7 +422,7 @@ class PlayerPropsController extends GetxController {
     final bool isInningTotal = isMlb && (category == 'totals_1st_1_innings' || category == 'totals_1st_5_innings');
 
     if (isInningTotal) {
-      await fetchAiForPlayerProps(category: category, teamNames: teamNames, isMlb: isMlb);
+      await fetchAiForPlayerProps(category: category, teamNames: teamNames, isMlb: isMlb, isNfl: isNfl);
       return;
     }
     
@@ -414,18 +437,18 @@ class PlayerPropsController extends GetxController {
       final bool hasUnder = propsData.containsKey('under');
       if (hasUnder) {
         // Direct Over/Under (Type 2)
-        await fetchAiForType2PlayerProps(category: category, teamNames: teamNames, isMlb: isMlb);
+        await fetchAiForType2PlayerProps(category: category, teamNames: teamNames, isMlb: isMlb, isNfl: isNfl);
       } else {
         // Single value (Type 1)
-        await fetchAiForPlayerProps(category: category, teamNames: teamNames, isMlb: isMlb);
+        await fetchAiForPlayerProps(category: category, teamNames: teamNames, isMlb: isMlb, isNfl: isNfl);
       }
     } else {
       // Player-Mapped Prop
       final isType2 = PlayerPropsResponse.hasOverUnder(firstPlayerData);
       if (isType2) {
-        await fetchAiForType2PlayerProps(category: category, teamNames: teamNames, isMlb: isMlb);
+        await fetchAiForType2PlayerProps(category: category, teamNames: teamNames, isMlb: isMlb, isNfl: isNfl);
       } else {
-        await fetchAiForPlayerProps(category: category, teamNames: teamNames, isMlb: isMlb);
+        await fetchAiForPlayerProps(category: category, teamNames: teamNames, isMlb: isMlb, isNfl: isNfl);
       }
     }
   }
@@ -434,6 +457,7 @@ class PlayerPropsController extends GetxController {
   Future<void> fetchAiForAllCategories({
     required List<String> teamNames,
     bool isMlb = false,
+    bool isNfl = false,
   }) async {
     final availableCategories = getAvailableCategories();
 
@@ -444,6 +468,7 @@ class PlayerPropsController extends GetxController {
         category: category,
         teamNames: teamNames,
         isMlb: isMlb,
+        isNfl: isNfl,
       ));
     }
 

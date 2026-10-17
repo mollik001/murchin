@@ -155,56 +155,7 @@ class _EventScreenState extends State<EventScreen> {
     };
   }
 
-  List<String> get categories {
-    final selectedPlatform = controller.selectedPlatform.value;
-    if (selectedPlatform == 1) {
-      return [
-        'Trending',
-        'Politics',
-        'Sports',
-        'Crypto',
-        'Finance',
-        'Geopolitics',
-        'Tech',
-        'Culture',
-        'World',
-        'Economy',
-        'Climate & Science',
-      ];
-    } else if (selectedPlatform == 2) {
-      return [
-        'Trending',
-        'Politics',
-        'Sports',
-        'Culture',
-        'Crypto',
-        'Climate',
-        'Economics',
-        'Companies',
-        'Financials',
-        'Tech & Science',
-      ];
-    } else {
-      return [
-        'Trending',
-        'Politics',
-        'Sports',
-        'Culture',
-        'Crypto',
-        'Climate',
-        'Climate & Science',
-        'Economics',
-        'Companies',
-        'Financials',
-        'Tech & Science',
-        'Finance',
-        'Geopolitics',
-        'Tech',
-        'World',
-        'Economy',
-      ];
-    }
-  }
+  List<String> get categories => controller.categories;
 
   String formatPrettyDate(String dateStr) {
     try {
@@ -247,6 +198,20 @@ class _EventScreenState extends State<EventScreen> {
             child: Obx(() {
               // Check if there's an active search
               if (homeController.isSearching.value) {
+                // Show loading indicator while search is in progress
+                if (homeController.isPageLoading.value) {
+                  return Center(
+                    child: SizedBox(
+                      width: 40.w,
+                      height: 40.h,
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                        strokeWidth: 3.w,
+                      ),
+                    ),
+                  );
+                }
+
                 // Show search results filtered by current platform
                 final allSearchResults = homeController.events;
                 final platform = controller.selectedPlatform.value;
@@ -966,6 +931,57 @@ class EventsController extends GetxController {
   List<Map<String, dynamic>> get events => _events;
   List<Map<String, dynamic>> get kalshiEvents => _kalshiEvents;
 
+  List<String> get categories {
+    final selectedPlatform = this.selectedPlatform.value;
+    if (selectedPlatform == 1) {
+      return [
+        'Trending',
+        'Politics',
+        'Sports',
+        'Crypto',
+        'Finance',
+        'Geopolitics',
+        'Tech',
+        'Culture',
+        'World',
+        'Economy',
+        'Climate & Science',
+      ];
+    } else if (selectedPlatform == 2) {
+      return [
+        'Trending',
+        'Politics',
+        'Sports',
+        'Culture',
+        'Crypto',
+        'Climate',
+        'Economics',
+        'Companies',
+        'Financials',
+        'Tech & Science',
+      ];
+    } else {
+      return [
+        'Trending',
+        'Politics',
+        'Sports',
+        'Culture',
+        'Crypto',
+        'Climate',
+        'Climate & Science',
+        'Economics',
+        'Companies',
+        'Financials',
+        'Tech & Science',
+        'Finance',
+        'Geopolitics',
+        'Tech',
+        'World',
+        'Economy',
+      ];
+    }
+  }
+
   final RxMap<String, String?> _polymarketNextPageUrls = <String, String?>{}.obs;
   final RxMap<String, String?> _kalshiNextPageUrls = <String, String?>{}.obs;
   final isPolymarketLoading = false.obs;
@@ -1017,20 +1033,60 @@ class EventsController extends GetxController {
   }
 
   void selectPlatform(int index) {
-    if (Get.isRegistered<HomeController>()) {
-      Get.find<HomeController>().clearSearch();
-    }
     selectedPlatform.value = index;
-    selectedCategory.value = 'Trending';
+    if (Get.isRegistered<HomeController>()) {
+      final homeCtrl = Get.find<HomeController>();
+      homeCtrl.selectedPlatform.value = index;
+    }
+    if (!categories.contains(selectedCategory.value)) {
+      selectedCategory.value = 'Trending';
+    }
     _loadEventsForCurrentSelection();
+
+    if (Get.isRegistered<HomeController>()) {
+      final homeCtrl = Get.find<HomeController>();
+      final query = homeCtrl.searchController.text.trim();
+      if (query.isNotEmpty) {
+        final subcat = selectedCategory.value.toLowerCase() == 'trending'
+            ? null
+            : homeCtrl.mapCategoryToSubcategory(selectedCategory.value);
+        final platStr = index == 1
+            ? 'polymarket'
+            : index == 2
+                ? 'kalshi'
+                : 'all';
+        homeCtrl.searchPolymarketEvents(
+          query,
+          category: platStr,
+          subcategory: subcat,
+        );
+      }
+    }
   }
 
   void selectCategory(String category) {
-    if (Get.isRegistered<HomeController>()) {
-      Get.find<HomeController>().clearSearch();
-    }
     selectedCategory.value = category;
     _loadEventsForCurrentSelection();
+
+    if (Get.isRegistered<HomeController>()) {
+      final homeCtrl = Get.find<HomeController>();
+      final query = homeCtrl.searchController.text.trim();
+      if (query.isNotEmpty) {
+        final subcat = category.toLowerCase() == 'trending'
+            ? null
+            : homeCtrl.mapCategoryToSubcategory(category);
+        final platStr = selectedPlatform.value == 1
+            ? 'polymarket'
+            : selectedPlatform.value == 2
+                ? 'kalshi'
+                : 'all';
+        homeCtrl.searchPolymarketEvents(
+          query,
+          category: platStr,
+          subcategory: subcat,
+        );
+      }
+    }
   }
 
   void _loadEventsForCurrentSelection() {
@@ -1040,6 +1096,18 @@ class EventsController extends GetxController {
     print("=== Load Events For Current Selection ===");
     print("Platform: $platform");
     print("Category: $category");
+
+    // Clear events immediately and show loading indicator
+    isLoading.value = true;
+    if (platform == 1) {
+      _events.clear();
+    } else if (platform == 2) {
+      _kalshiEvents.clear();
+    } else {
+      _events.clear();
+      _kalshiEvents.clear();
+    }
+    update();
 
     if (platform == 0 || platform == 1) {
       _fetchPolymarketWithCategory(category);
@@ -1055,6 +1123,14 @@ class EventsController extends GetxController {
     
     // Always fetch from API, no caching
     await fetchPolymarketEvents(category: category);
+
+    // Auto-refresh/paginate: if after date filtering we have fewer than 5 events, automatically load next pages
+    int pagesLoaded = 0;
+    while (_events.length < 5 && polymarketNextPageUrl != null && pagesLoaded < 4) {
+      pagesLoaded++;
+      print("Auto-fetching Polymarket next page (currently ${_events.length} events)");
+      await loadPolymarketNextPage();
+    }
   }
 
   Future<void> _fetchKalshiWithCategory(String category) async {
@@ -1063,6 +1139,14 @@ class EventsController extends GetxController {
     
     // Always fetch from API, no caching
     await fetchKalshiEvents(category: category);
+
+    // Auto-refresh/paginate: if after date filtering we have fewer than 5 events, automatically load next pages
+    int pagesLoaded = 0;
+    while (_kalshiEvents.length < 5 && kalshiNextPageUrl != null && pagesLoaded < 4) {
+      pagesLoaded++;
+      print("Auto-fetching Kalshi next page (currently ${_kalshiEvents.length} events)");
+      await loadKalshiNextPage();
+    }
   }
 
   Future<List<Map<String, dynamic>>?> _getCachedEvents(String key) async {

@@ -116,11 +116,13 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
 
     // Fetch player props data if eventId and platform are provided
     if (widget.eventId != null && widget.platform != null) {
-      final isMlb = widget.title.contains('MLB');
+      final isNfl = widget.title.toUpperCase().contains('NFL');
+      final isMlb = widget.title.toUpperCase().contains('MLB');
       _playerPropsController.fetchPlayerProps(
         eventId: widget.eventId!,
         platform: widget.platform!,
         isMlb: isMlb,
+        isNfl: isNfl,
       );
     }
 
@@ -131,7 +133,8 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
   Future<void> _fetchAiPredictions() async {
     if (widget.awayTeam == null || widget.homeTeam == null) return;
 
-    final isMlb = widget.title.contains('MLB');
+    final isNfl = widget.title.toUpperCase().contains('NFL');
+    final isMlb = widget.title.toUpperCase().contains('MLB');
     final aiData = await _aiPredictionController.fetchAiPredictions(
       awayTeam: widget.awayTeam!,
       homeTeam: widget.homeTeam!,
@@ -142,6 +145,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
       totalOver: widget.totalOver,
       totalUnder: widget.totalUnder,
       isMlb: isMlb,
+      isNfl: isNfl,
     );
 
     if (aiData != null && mounted) {
@@ -190,10 +194,11 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
 
     final controller = Get.find<SportsHomeController>();
 
+    final isNfl = widget.title.toUpperCase().contains('NFL');
     final isMlb = widget.title.toUpperCase().contains('MLB') || 
                   (widget.awayTeam?.toUpperCase().contains('MLB') ?? false);
 
-    print('💾 Debug Save - Title: ${widget.title}, AwayTeam: ${widget.awayTeam}, IsMlb Detected: $isMlb');
+    print('💾 Debug Save - Title: ${widget.title}, AwayTeam: ${widget.awayTeam}, IsNfl: $isNfl, IsMlb Detected: $isMlb');
 
     // Optimistically mark saved so UI updates immediately
     controller.markEventSavedLocally(
@@ -212,6 +217,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
       eventId: widget.eventId!,
       marketPlace: widget.platform!,
       isMlb: isMlb,
+      isNfl: isNfl,
       title: widget.title,
       subtitle: '${widget.awayTeam ?? ''} vs ${widget.homeTeam ?? ''}',
       endDate: widget.date,
@@ -274,13 +280,15 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
 
         // Fetch AI for this specific category if it's an API card
         if (category != null && widget.awayTeam != null && widget.homeTeam != null) {
-          final isMlb = widget.title.contains('MLB');
+          final isNfl = widget.title.toUpperCase().contains('NFL');
+          final isMlb = widget.title.toUpperCase().contains('MLB');
           // Only fetch on-demand if not already loaded
           if (!_playerPropsController.isAiLoaded(category)) {
             _playerPropsController.fetchAiForSingleCategory(
               category: category,
               teamNames: [widget.awayTeam!, widget.homeTeam!],
               isMlb: isMlb,
+              isNfl: isNfl,
             );
           }
         }
@@ -306,6 +314,17 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
     if (platform == 'draftkings') return 'DraftKings';
     if (platform == 'betmgm') return 'BetMGM';
     return platform;
+  }
+
+  String _getSportIconAsset() {
+    final titleUpper = widget.title.toUpperCase();
+    if (titleUpper.contains('NFL')) {
+      return 'assets/images/nfl.png';
+    } else if (titleUpper.contains('MLB')) {
+      return 'assets/images/mlb.png';
+    } else {
+      return 'assets/images/NBA.png';
+    }
   }
 
   @override
@@ -348,7 +367,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Image.asset(
-                            widget.title.contains('MLB') ? 'assets/images/mlb.png' : 'assets/images/NBA.png',
+                            _getSportIconAsset(),
                             width: 44.w,
                             height: 44.h,
                             fit: BoxFit.contain,
@@ -506,7 +525,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                        Row(
                          children: [
                            Image.asset(
-                             widget.title.contains('MLB') ? 'assets/images/mlb.png' : 'assets/images/NBA.png',
+                             _getSportIconAsset(),
                              width: 32.w,
                              height: 32.h,
                            ),
@@ -615,7 +634,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                        Row(
                          children: [
                            Image.asset(
-                             widget.title.contains('MLB') ? 'assets/images/mlb.png' : 'assets/images/NBA.png',
+                             _getSportIconAsset(),
                              width: 32.w,
                              height: 32.h,
                            ),

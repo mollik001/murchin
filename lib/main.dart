@@ -15,7 +15,7 @@ void main() {
     try {
       await Firebase.initializeApp();
       print('✅ Firebase initialized');
-    } catch (e, st) {
+    } catch (e, st) { 
       print('❌ Firebase initialization failed: $e\n$st');
       // Continue — app may still fail if Firebase is required
     }

@@ -282,61 +282,72 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   Future<void> _checkLoginAndNavigate() async {
-    await Future.delayed(const Duration(seconds: 5));
+    try {
+      await Future.delayed(const Duration(seconds: 5));
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    // iOS compliance: Skip sign in restriction completely
-    if (!PlatformHelper.isAuthEnabled) {
-      print("🍎 iOS: Skipping Sign In requirement -> Direct to Home/Selection");
-      String? lastSection =
-          await SharedPreferencesHelper.getLastVisitedSection();
+      // iOS compliance: Skip sign in restriction completely
+      if (!PlatformHelper.isAuthEnabled) {
+        print("🍎 iOS: Skipping Sign In requirement -> Direct to Home/Selection");
+        String? lastSection =
+            await SharedPreferencesHelper.getLastVisitedSection();
 
-      if (lastSection == 'sports') {
-        Get.offAll(() => SportsNavbarScreen());
-      } else if (lastSection == 'market') {
-        Get.offAll(() => MarketNavbarScreen());
-      } else {
-        bool? isSportsbook = await SharedPreferencesHelper.getSportsbookMode();
-
-        if (isSportsbook == true) {
+        if (lastSection == 'sports') {
           Get.offAll(() => SportsNavbarScreen());
-        } else if (isSportsbook == false) {
+        } else if (lastSection == 'market') {
           Get.offAll(() => MarketNavbarScreen());
         } else {
-          Get.offAll(() => const SelectionScreen());
+          bool? isSportsbook = await SharedPreferencesHelper.getSportsbookMode();
+
+          if (isSportsbook == true) {
+            Get.offAll(() => SportsNavbarScreen());
+          } else if (isSportsbook == false) {
+            Get.offAll(() => MarketNavbarScreen());
+          } else {
+            Get.offAll(() => const SelectionScreen());
+          }
         }
+        return;
       }
-      return;
-    }
 
-    final token = await SharedPreferencesHelper.getAccessToken();
-    print(' 🔑 Retrieved Token:-------------------------- $token');
+      final token = await SharedPreferencesHelper.getAccessToken();
+      print(' 🔑 Retrieved Token:-------------------------- $token');
 
-    if (token != null && token.isNotEmpty) {
-      print("✅ Token Found → Navigate To Home");
+      if (token != null && token.isNotEmpty) {
+        print("✅ Token Found → Navigate To Home");
 
-      String? lastSection =
-          await SharedPreferencesHelper.getLastVisitedSection();
+        String? lastSection =
+            await SharedPreferencesHelper.getLastVisitedSection();
 
-      if (lastSection == 'sports') {
-        Get.offAll(() => SportsNavbarScreen());
-      } else if (lastSection == 'market') {
-        Get.offAll(() => MarketNavbarScreen());
-      } else {
-        bool? isSportsbook = await SharedPreferencesHelper.getSportsbookMode();
-
-        if (isSportsbook == true) {
+        if (lastSection == 'sports') {
           Get.offAll(() => SportsNavbarScreen());
-        } else if (isSportsbook == false) {
+        } else if (lastSection == 'market') {
           Get.offAll(() => MarketNavbarScreen());
         } else {
+          bool? isSportsbook = await SharedPreferencesHelper.getSportsbookMode();
+
+          if (isSportsbook == true) {
+            Get.offAll(() => SportsNavbarScreen());
+          } else if (isSportsbook == false) {
+            Get.offAll(() => MarketNavbarScreen());
+          } else {
+            Get.offAll(() => const SelectionScreen());
+          }
+        }
+      } else {
+        print("❌ No Token → Navigate To Sign In");
+        Get.offAll(() => SignInPage());
+      }
+    } catch (e, stack) {
+      print("⚠️ Error in _checkLoginAndNavigate: $e\n$stack");
+      if (mounted) {
+        if (!PlatformHelper.isAuthEnabled) {
           Get.offAll(() => const SelectionScreen());
+        } else {
+          Get.offAll(() => SignInPage());
         }
       }
-    } else {
-      print("❌ No Token → Navigate To Sign In");
-      Get.offAll(() => SignInPage());
     }
   }
 

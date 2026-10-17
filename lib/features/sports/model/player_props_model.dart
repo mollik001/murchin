@@ -32,7 +32,16 @@ class PlayerPropsResponse {
       'pitcher_strikeouts', 'pitcher_outs', 'pitcher_earned_runs', 'pitcher_hits_allowed'
     ];
 
-    for (var cat in [...nbaCategories, ...mlbCategories]) {
+    // NFL Categories
+    const nflCategories = [
+      'player_pass_attempts', 'player_pass_completions', 'player_pass_interceptions',
+      'player_pass_rush_yds', 'player_pass_rush_reception_yds', 'player_pass_tds',
+      'player_pass_yds', 'player_receptions', 'player_reception_yds',
+      'player_rush_attempts', 'player_rush_reception_yds', 'player_rush_yds',
+      'player_tds_over', 'player_1st_td', 'player_anytime_td', 'player_last_td'
+    ];
+
+    for (var cat in [...nbaCategories, ...mlbCategories, ...nflCategories]) {
       if (json.containsKey(cat) && json[cat] is Map) {
         propsMap[cat] = Map<String, dynamic>.from(json[cat]);
       }
@@ -71,7 +80,13 @@ class PlayerPropsResponse {
   }
 
   /// Get API endpoint for category
-  static String getEndpointForCategory(String category, {bool isMlb = false}) {
+  static String getEndpointForCategory(String category, {bool isMlb = false, bool isNfl = false}) {
+    if (isNfl) {
+      // NFL endpoints use hyphens, e.g. /player-pass-attempts
+      String slug = category.replaceAll('_', '-');
+      return '/$slug';
+    }
+
     if (isMlb) {
       // MLB endpoints use hyphens
       String slug = category.replaceAll('_', '-');
@@ -101,7 +116,16 @@ class PlayerPropsResponse {
   }
 
   /// Get title for API request
-  static String getTitleForCategory(String category, {bool isMlb = false}) {
+  static String getTitleForCategory(String category, {bool isMlb = false, bool isNfl = false}) {
+    if (isNfl) {
+      switch (category) {
+        case 'player_1st_td': return '1st Touchdown Scorer';
+        case 'player_anytime_td': return 'Anytime Touchdown Scorer';
+        case 'player_last_td': return 'Last Touchdown Scorer';
+        case 'player_tds_over': return 'Touchdowns Over';
+        default: return category;
+      }
+    }
     if (isMlb) {
       return category.replaceAll('_', ' ').split(' ').map((s) => s.capitalizeFirst).join(' ');
     }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -76,14 +77,18 @@ class SportsHomeController extends GetxController {
   void onInit() {
     super.onInit();
     // Load cached saved events first
-    loadCachedSavedEvents().then((hasValidCache) async {
-      if (hasValidCache) {
-        // Fetch fresh data in background
-        _fetchSavedEventsInBackground();
-      } else {
-        await fetchSavedEvents();
-      }
-    });
+    if (Platform.isIOS) {
+      loadLocalSavedEventsIOS();
+    } else {
+      loadCachedSavedEvents().then((hasValidCache) async {
+        if (hasValidCache) {
+          // Fetch fresh data in background
+          _fetchSavedEventsInBackground();
+        } else {
+          await fetchSavedEvents();
+        }
+      });
+    }
 
     // Load cached NFL events first
     loadCachedNflEvents().then((hasValidCache) async {
@@ -1326,6 +1331,10 @@ class SportsHomeController extends GetxController {
   }
 
   Future<void> fetchSavedEvents() async {
+    if (Platform.isIOS) {
+      await loadLocalSavedEventsIOS();
+      return;
+    }
     try {
       final token = await SharedPreferencesHelper.getAccessToken();
       if (token == null) {
@@ -1638,6 +1647,7 @@ class SportsHomeController extends GetxController {
 
   /// Fetch saved events in background (after 30 min cache)
   Future<void> _fetchSavedEventsInBackground() async {
+    if (Platform.isIOS) return;
     try {
       print("=== Fetching Saved Events in Background ===");
       final token = await SharedPreferencesHelper.getAccessToken();
@@ -1827,6 +1837,158 @@ class SportsHomeController extends GetxController {
     }
   }
 
+  static const String _iosSavedSportsEventsKey = 'ios_local_saved_sports_events_v2';
+
+  Future<bool> saveEventLocallyIOS({
+    required String eventId,
+    required String marketPlace,
+    bool isMlb = false,
+    bool isNfl = false,
+    String? title,
+    String? subtitle,
+    String? endDate,
+    String? marketPercentage,
+    String? aiPercentage,
+    String? team,
+    Map<String, dynamic>? bookmark,
+  }) async {
+    try {
+      final String defaultTitle = isNfl
+          ? 'NFL Odds 2026'
+          : isMlb
+              ? 'MLB Odds 2026'
+              : 'NBA Championship Odds 2026';
+
+      final eventData = <String, dynamic>{
+        'event_id': eventId,
+        'title': (title != null && title.isNotEmpty) ? title : defaultTitle,
+        'subtitle': subtitle ?? '',
+        'endDate': endDate ?? '',
+        'marketPercentage': marketPercentage ?? '',
+        'aiPercentage': aiPercentage,
+        'team': team ?? '',
+        'marketPlace': marketPlace,
+        'bookmark': bookmark ?? {},
+      };
+
+      final mp = marketPlace.toLowerCase();
+      if (mp.contains('fanduel')) {
+        if (_savedFanduelEventIds.contains(eventId)) {
+          _savedFanduelEventIds.remove(eventId);
+          _savedFanduelEvents.removeWhere((e) => e['event_id'] == eventId);
+        } else {
+          _savedFanduelEventIds.add(eventId);
+          _savedFanduelEvents.add(eventData);
+        }
+        _savedFanduelEvents.refresh();
+      } else if (mp.contains('draftkings')) {
+        if (_savedDraftkingsEventIds.contains(eventId)) {
+          _savedDraftkingsEventIds.remove(eventId);
+          _savedDraftkingsEvents.removeWhere((e) => e['event_id'] == eventId);
+        } else {
+          _savedDraftkingsEventIds.add(eventId);
+          _savedDraftkingsEvents.add(eventData);
+        }
+        _savedDraftkingsEvents.refresh();
+      } else if (mp.contains('betmgm')) {
+        if (_savedBetMgmEventIds.contains(eventId)) {
+          _savedBetMgmEventIds.remove(eventId);
+          _savedBetMgmEvents.removeWhere((e) => e['event_id'] == eventId);
+        } else {
+          _savedBetMgmEventIds.add(eventId);
+          _savedBetMgmEvents.add(eventData);
+        }
+        _savedBetMgmEvents.refresh();
+      }
+
+      await persistLocalSavedEventsIOS();
+      update(['saved_events']);
+      return true;
+    } catch (e) {
+      print("Error saving sports event locally on iOS: $e");
+      return false;
+    }
+  }
+
+  Future<void> persistLocalSavedEventsIOS() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<Map<String, dynamic>> dataToCache = [];
+
+      for (var event in _savedFanduelEvents) {
+        dataToCache.add({
+          'marketPlace': 'FanDuel',
+          'data': event,
+        });
+      }
+      for (var event in _savedDraftkingsEvents) {
+        dataToCache.add({
+          'marketPlace': 'DraftKings',
+          'data': event,
+        });
+      }
+      for (var event in _savedBetMgmEvents) {
+        dataToCache.add({
+          'marketPlace': 'BetMGM',
+          'data': event,
+        });
+      }
+
+      await prefs.setString(_iosSavedSportsEventsKey, jsonEncode(dataToCache));
+      print("🍎 iOS: Persisted ${dataToCache.length} saved sports events locally");
+    } catch (e) {
+      print("Error persisting iOS saved sports events: $e");
+    }
+  }
+
+  Future<void> loadLocalSavedEventsIOS() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedData = prefs.getString(_iosSavedSportsEventsKey);
+
+      _savedFanduelEventIds.clear();
+      _savedDraftkingsEventIds.clear();
+      _savedBetMgmEventIds.clear();
+      _savedFanduelEvents.clear();
+      _savedDraftkingsEvents.clear();
+      _savedBetMgmEvents.clear();
+
+      if (cachedData != null && cachedData.isNotEmpty) {
+        final List decoded = jsonDecode(cachedData);
+        for (var item in decoded) {
+          if (item is Map<String, dynamic>) {
+            final marketPlace = (item['marketPlace'] as String? ?? '').toLowerCase();
+            final eventData = item['data'] as Map<String, dynamic>?;
+            if (eventData == null) continue;
+
+            final eventId = eventData['event_id']?.toString();
+            if (eventId == null || eventId.isEmpty) continue;
+
+            if (marketPlace.contains('fanduel')) {
+              _savedFanduelEvents.add(eventData);
+              _savedFanduelEventIds.add(eventId);
+            } else if (marketPlace.contains('draftkings')) {
+              _savedDraftkingsEvents.add(eventData);
+              _savedDraftkingsEventIds.add(eventId);
+            } else if (marketPlace.contains('betmgm')) {
+              _savedBetMgmEvents.add(eventData);
+              _savedBetMgmEventIds.add(eventId);
+            }
+          }
+        }
+      }
+
+      _savedFanduelEvents.refresh();
+      _savedDraftkingsEvents.refresh();
+      _savedBetMgmEvents.refresh();
+      isLoading.value = false;
+      update(['saved_events']);
+      print("🍎 iOS: Loaded ${_savedFanduelEvents.length} FanDuel, ${_savedDraftkingsEvents.length} DraftKings, ${_savedBetMgmEvents.length} BetMGM saved sports events locally");
+    } catch (e) {
+      print("Error loading iOS saved sports events locally: $e");
+    }
+  }
+
   Future<bool> saveEvent({
     required String eventId,
     required String marketPlace,
@@ -1840,6 +2002,22 @@ class SportsHomeController extends GetxController {
     String? team,
     Map<String, dynamic>? bookmark,
   }) async {
+    // On iOS, persist bookmarks locally
+    if (Platform.isIOS) {
+      return await saveEventLocallyIOS(
+        eventId: eventId,
+        marketPlace: marketPlace,
+        isMlb: isMlb,
+        isNfl: isNfl,
+        title: title,
+        subtitle: subtitle,
+        endDate: endDate,
+        marketPercentage: marketPercentage,
+        aiPercentage: aiPercentage,
+        team: team,
+        bookmark: bookmark,
+      );
+    }
     print('💾 saveEvent called - eventId: $eventId, marketPlace: $marketPlace, isMlb: $isMlb, isNfl: $isNfl');
     print('💾 Current saved IDs - FanDuel: $_savedFanduelEventIds, DraftKings: $_savedDraftkingsEventIds, BetMGM: $_savedBetMgmEventIds');
     

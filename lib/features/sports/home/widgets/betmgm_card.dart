@@ -145,7 +145,9 @@ class BetmgmCard extends StatelessWidget {
         platformTagBgColor: platformTagBgColor,
         platformTagBorderColor: platformTagBorderColor,
         platform: platform,
-        iconAsset: title.contains('MLB') ? 'assets/images/mlb.png' : 'assets/images/NBA.png',
+        iconAsset: title.toUpperCase().contains('NFL')
+            ? 'assets/images/nfl.png'
+            : (title.toUpperCase().contains('MLB') ? 'assets/images/mlb.png' : 'assets/images/NBA.png'),
         initiallySaved: isSaved,
         eventId: eventId,
         showBookmark: showBookmark,

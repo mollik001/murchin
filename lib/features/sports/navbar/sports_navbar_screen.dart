@@ -22,7 +22,15 @@ class SportsNavbarScreen extends StatelessWidget {
         ProfileScreen(),
       ];
     }
-    // iOS: Only Home and Events
+    if (PlatformHelper.isBookmarkEnabled) {
+      // iOS with local bookmarks: Home, Events, Saved
+      return const [
+        SportsHomeScreen(),
+        SportsEventsScreen(),
+        SportsSavedScreen(),
+      ];
+    }
+    // Fallback: Only Home and Events
     return const [
       SportsHomeScreen(),
       SportsEventsScreen(),
@@ -38,7 +46,14 @@ class SportsNavbarScreen extends StatelessWidget {
         'assets/icons/profile.png',
       ];
     }
-    // iOS icons
+    if (PlatformHelper.isBookmarkEnabled) {
+      return const [
+        'assets/icons/home.png',
+        'assets/icons/events.png',
+        'assets/icons/saved.png',
+      ];
+    }
+    // Fallback icons
     return const [
       'assets/icons/home.png',
       'assets/icons/events.png',
@@ -54,7 +69,14 @@ class SportsNavbarScreen extends StatelessWidget {
         'assets/icons/profile_active.png',
       ];
     }
-    // iOS active icons
+    if (PlatformHelper.isBookmarkEnabled) {
+      return const [
+        'assets/icons/home_active.png',
+        'assets/icons/events_active.png',
+        'assets/icons/saved_active.png',
+      ];
+    }
+    // Fallback active icons
     return const [
       'assets/icons/home_active.png',
       'assets/icons/events_active.png',

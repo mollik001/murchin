@@ -132,11 +132,15 @@ class _SportsSavedScreenState extends State<SportsSavedScreen> {
               // Debug: log event data
               print('📄 FD Saved Event: event_id=${e['event_id']}, marketPlace=${e['marketPlace']}');
 
+              final eventTitle = (e['title'] as String?)?.isNotEmpty == true
+                  ? e['title'] as String
+                  : 'NBA Championship Odds 2026';
+
               return Padding(
                 padding: EdgeInsets.only(bottom: 20.h),
                 child: FanduelCard(
                   eventId: e['event_id'] as String?,
-                  title: 'NBA Championship Odds 2026',
+                  title: eventTitle,
                   subtitle: e['subtitle'] ?? '',
                   date: formatPrettyDate(e['endDate']),
                   marketPercentage: e['marketPercentage'],
@@ -161,11 +165,15 @@ class _SportsSavedScreenState extends State<SportsSavedScreen> {
               // Debug: log event data
               print('📄 DK Saved Event: event_id=${e['event_id']}, marketPlace=${e['marketPlace']}');
 
+              final eventTitle = (e['title'] as String?)?.isNotEmpty == true
+                  ? e['title'] as String
+                  : 'NBA Championship Odds 2026';
+
               return Padding(
                 padding: EdgeInsets.only(bottom: 20.h),
                 child: DraftkingsCard(
                   eventId: e['event_id'] as String?,
-                  title: 'NBA Championship Odds 2026',
+                  title: eventTitle,
                   subtitle: e['subtitle'] ?? '',
                   date: formatPrettyDate(e['endDate']),
                   marketPercentage: e['marketPercentage'],
@@ -190,11 +198,15 @@ class _SportsSavedScreenState extends State<SportsSavedScreen> {
               // Debug: log event data
               print('📄 MGM Saved Event: event_id=${e['event_id']}, marketPlace=${e['marketPlace']}');
 
+              final eventTitle = (e['title'] as String?)?.isNotEmpty == true
+                  ? e['title'] as String
+                  : 'NBA Championship Odds 2026';
+
               return Padding(
                 padding: EdgeInsets.only(bottom: 20.h),
                 child: BetmgmCard(
                   eventId: e['event_id'] as String?,
-                  title: 'NBA Championship Odds 2026',
+                  title: eventTitle,
                   subtitle: e['subtitle'] ?? '',
                   date: formatPrettyDate(e['endDate']),
                   marketPercentage: e['marketPercentage'],

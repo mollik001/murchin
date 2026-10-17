@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -100,6 +101,24 @@ class SportsBaseCard extends StatelessWidget {
                       behavior: HitTestBehavior.translucent,
                       onTap: () async {
                         print('🔴 Bookmark tapped - eventId: $eventId, isSaved: $isSaved');
+
+                        // On iOS: Clean toggle support (if already saved, tap to remove)
+                        if (Platform.isIOS && isSaved) {
+                          if (eventId != null) {
+                            await controller.saveEvent(
+                              eventId: eventId!,
+                              marketPlace: platform,
+                            );
+                            Get.snackbar(
+                              'Removed',
+                              'Event removed from your saved list',
+                              snackPosition: SnackPosition.BOTTOM,
+                              backgroundColor: Colors.black87,
+                              colorText: Colors.white,
+                            );
+                          }
+                          return;
+                        }
 
                         // If already saved, do nothing
                         if (isSaved) {

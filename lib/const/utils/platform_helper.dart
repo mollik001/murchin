@@ -7,9 +7,9 @@ class PlatformHelper {
   static bool get isAuthEnabled => Platform.isAndroid;
 
   /// Whether user bookmark/save system should be active in UI.
-  /// On Android: true (keeps saved events & bookmark icons).
-  /// On iOS: false (removes bookmark icon and saved screen).
-  static bool get isBookmarkEnabled => Platform.isAndroid;
+  /// On Android: true (backend saved events API).
+  /// On iOS: true (local on-device persistent storage).
+  static bool get isBookmarkEnabled => true;
 
   /// Whether profile management tab should be active.
   /// On Android: true (keeps profile tab & settings).

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -172,9 +173,6 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
 
   Future<void> _toggleSaveEvent() async {
     if (_isSaving) return;
-    
-    // If already saved, do nothing
-    if (_isSaved) return;
 
     // Check if we have an event ID and platform
     if (widget.eventId == null || widget.platform == null) {
@@ -188,11 +186,37 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
       return;
     }
 
+    final controller = Get.find<SportsHomeController>();
+
+    // On iOS: Clean toggle support (if already saved, tap to remove)
+    if (Platform.isIOS && _isSaved) {
+      setState(() => _isSaving = true);
+      await controller.saveEvent(
+        eventId: widget.eventId!,
+        marketPlace: widget.platform!,
+      );
+      if (mounted) {
+        setState(() {
+          _isSaved = false;
+          _isSaving = false;
+        });
+        Get.snackbar(
+          'Removed',
+          'Event removed from your saved list',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.black87,
+          colorText: Colors.white,
+        );
+      }
+      return;
+    }
+
+    // If already saved on other platforms, do nothing
+    if (_isSaved) return;
+
     setState(() {
       _isSaving = true;
     });
-
-    final controller = Get.find<SportsHomeController>();
 
     final isNfl = widget.title.toUpperCase().contains('NFL');
     final isMlb = widget.title.toUpperCase().contains('MLB') || 

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -56,10 +57,32 @@ class _BaseCardState extends State<BaseCard> {
     isSaved = widget.initiallySaved;
   }
 
+  @override
+  void didUpdateWidget(BaseCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initiallySaved != widget.initiallySaved) {
+      setState(() => isSaved = widget.initiallySaved);
+    }
+  }
+
   void _toggleSaved() {
     // Only toggle if allowed
     if (!widget.canToggleSave) return;
     
+    // On iOS: Clean toggle support
+    if (Platform.isIOS && isSaved) {
+      setState(() => isSaved = false);
+      widget.onSaved?.call();
+      Get.snackbar(
+        'Removed',
+        'Event removed from your saved list',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.black87,
+        colorText: Colors.white,
+      );
+      return;
+    }
+
     // If already saved, do nothing
     if (isSaved) return;
 

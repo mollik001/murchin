@@ -1,4 +1,5 @@
 // lib/features/market/home/screens/card_details_screen.dart
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -162,7 +163,39 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 
   Future<void> _toggleSaveEvent() async {
     if (_isSaving) return;
-    
+
+    final controller = Get.find<HomeController>();
+
+    // On iOS: Clean toggle support (if already saved, tap to remove)
+    if (Platform.isIOS && _isSaved) {
+      setState(() => _isSaving = true);
+      if (widget.eventId != null) {
+        await controller.saveEvent(
+          eventId: widget.eventId!,
+          marketPlace: 'Polymarket',
+        );
+      } else if (widget.eventIdString != null) {
+        await controller.saveEvent(
+          eventIdString: widget.eventIdString!,
+          marketPlace: 'Kalshi',
+        );
+      }
+      if (mounted) {
+        setState(() {
+          _isSaved = false;
+          _isSaving = false;
+        });
+        Get.snackbar(
+          'Removed',
+          'Event removed from your saved list',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.black87,
+          colorText: Colors.white,
+        );
+      }
+      return;
+    }
+
     // If already saved, do nothing
     if (_isSaved) return;
 
@@ -189,8 +222,6 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     setState(() {
       _isSaving = true;
     });
-
-    final controller = Get.find<HomeController>();
 
     // Save event
     bool success = false;

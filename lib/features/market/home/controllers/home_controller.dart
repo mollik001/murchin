@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:collection';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -83,6 +84,11 @@ class HomeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+
+    // On iOS, load persistent local bookmarks immediately
+    if (Platform.isIOS) {
+      _loadLocalSavedEventsIOS();
+    }
 
     // Fetch fresh data when controller initializes
     _fetchFreshDataInBackground();
@@ -1370,6 +1376,148 @@ class HomeController extends GetxController {
   void addSavedKalshiEventId(String eventId) => _savedKalshiEventIds.add(eventId);
   void removeSavedKalshiEventId(String eventId) => _savedKalshiEventIds.remove(eventId);
 
+  static const String _iosSavedMarketEventsKey = 'ios_local_saved_market_events_v2';
+
+  Future<bool> _saveEventLocallyIOS({
+    int? eventId,
+    String? eventIdString,
+    required String marketPlace,
+    String? title,
+    String? slug,
+    String? seriesTicker,
+    String? imageUrl,
+    String? endDate,
+    String? team,
+    String? marketPercentage,
+    String? aiPercentage,
+    String? aiExplanation,
+    List<String>? optionTitles,
+    List<double>? marketProbs,
+    List<double>? aiPercentages,
+  }) async {
+    try {
+      final eventData = <String, dynamic>{
+        'event_id': eventId ?? eventIdString,
+        'title': title ?? '',
+        'slug': slug ?? '',
+        'series_ticker': seriesTicker ?? '',
+        'imageUrl': imageUrl ?? '',
+        'endDate': endDate ?? '',
+        'team': team ?? '',
+        'marketPercentage': marketPercentage ?? '0%',
+        'aiPercentage': aiPercentage,
+        'aiExplanation': aiExplanation ?? '',
+        'optionTitles': optionTitles != null ? List<String>.from(optionTitles) : <String>[],
+        'marketProbs': marketProbs != null ? List<double>.from(marketProbs) : <double>[],
+        'aiPercentages': aiPercentages != null ? List<double>.from(aiPercentages) : <double>[],
+        'market_place': marketPlace,
+      };
+
+      if (eventId != null) {
+        if (_savedEventIds.contains(eventId)) {
+          _savedEventIds.remove(eventId);
+          _savedPolymarketEvents.removeWhere((e) => e['event_id'] == eventId);
+        } else {
+          _savedEventIds.add(eventId);
+          _savedPolymarketEvents.add(eventData);
+        }
+        _savedPolymarketEvents.refresh();
+      } else if (eventIdString != null) {
+        if (_savedKalshiEventIds.contains(eventIdString)) {
+          _savedKalshiEventIds.remove(eventIdString);
+          _savedKalshiEvents.removeWhere((e) => e['event_id'] == eventIdString);
+        } else {
+          _savedKalshiEventIds.add(eventIdString);
+          _savedKalshiEvents.add(eventData);
+        }
+        _savedKalshiEvents.refresh();
+      }
+
+      await _persistLocalSavedEventsIOS();
+      update();
+      return true;
+    } catch (e) {
+      print("Error saving market event locally on iOS: $e");
+      return false;
+    }
+  }
+
+  Future<void> _persistLocalSavedEventsIOS() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final List<Map<String, dynamic>> dataToCache = [];
+
+      for (var event in _savedPolymarketEvents) {
+        dataToCache.add({
+          'marketPlace': 'Polymarket',
+          'data': event,
+        });
+      }
+      for (var event in _savedKalshiEvents) {
+        dataToCache.add({
+          'marketPlace': 'Kalshi',
+          'data': event,
+        });
+      }
+
+      await prefs.setString(_iosSavedMarketEventsKey, jsonEncode(dataToCache));
+      print("🍎 iOS: Persisted ${dataToCache.length} saved market events locally");
+    } catch (e) {
+      print("Error persisting iOS saved market events: $e");
+    }
+  }
+
+  Future<void> _loadLocalSavedEventsIOS() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedData = prefs.getString(_iosSavedMarketEventsKey);
+
+      _savedEventIds.clear();
+      _savedKalshiEventIds.clear();
+      _savedPolymarketEvents.clear();
+      _savedKalshiEvents.clear();
+
+      if (cachedData != null && cachedData.isNotEmpty) {
+        final List decoded = jsonDecode(cachedData);
+        for (var item in decoded) {
+          if (item is Map<String, dynamic>) {
+            final marketPlace = item['marketPlace'] as String?;
+            final eventData = item['data'] as Map<String, dynamic>?;
+            if (marketPlace == null || eventData == null) continue;
+
+            final eventId = eventData['event_id'];
+            if (marketPlace == 'Polymarket') {
+              _savedPolymarketEvents.add(eventData);
+              if (eventId is int) {
+                _savedEventIds.add(eventId);
+              } else if (eventId is String) {
+                final parsed = int.tryParse(eventId);
+                if (parsed != null) _savedEventIds.add(parsed);
+              }
+            } else if (marketPlace == 'Kalshi') {
+              _savedKalshiEvents.add(eventData);
+              if (eventId is String) {
+                _savedKalshiEventIds.add(eventId);
+              } else if (eventId != null) {
+                _savedKalshiEventIds.add(eventId.toString());
+              }
+            }
+          }
+        }
+      }
+
+      _savedPolymarketEvents.refresh();
+      _savedKalshiEvents.refresh();
+      isLoadingSaved.value = false;
+      hasLoadedSavedCache.value = true;
+      update();
+      print("🍎 iOS: Loaded ${_savedPolymarketEvents.length} Polymarket & ${_savedKalshiEvents.length} Kalshi saved events locally");
+    } catch (e) {
+      print("Error loading iOS saved market events locally: $e");
+      isLoadingSaved.value = false;
+    }
+  }
+
   Future<bool> saveEvent({
     int? eventId,
     String? eventIdString,
@@ -1387,6 +1535,26 @@ class HomeController extends GetxController {
     List<double>? marketProbs,
     List<double>? aiPercentages,
   }) async {
+    // iOS local bookmark handling
+    if (Platform.isIOS) {
+      return await _saveEventLocallyIOS(
+        eventId: eventId,
+        eventIdString: eventIdString,
+        marketPlace: marketPlace,
+        title: title,
+        slug: slug,
+        seriesTicker: seriesTicker,
+        imageUrl: imageUrl,
+        endDate: endDate,
+        team: team,
+        marketPercentage: marketPercentage,
+        aiPercentage: aiPercentage,
+        aiExplanation: aiExplanation,
+        optionTitles: optionTitles,
+        marketProbs: marketProbs,
+        aiPercentages: aiPercentages,
+      );
+    }
     try {
       final url = '${Urls.baseUrl}/api/trade/saved-event/';
       print("=== Save Event API ===");
@@ -1483,6 +1651,10 @@ class HomeController extends GetxController {
   final hasLoadedSavedCache = false.obs; // Track if cache has been loaded
 
   Future<void> fetchSavedEvents() async {
+    if (Platform.isIOS) {
+      await _loadLocalSavedEventsIOS();
+      return;
+    }
     try {
       isLoadingSaved.value = true;
       final url = '${Urls.baseUrl}/api/trade/saved-event-list/';
@@ -1798,6 +1970,7 @@ class HomeController extends GetxController {
 
   /// Fetch saved events in background after 30 min cache expires
   Future<void> _fetchSavedEventsInBackground() async {
+    if (Platform.isIOS) return;
     try {
       print("=== Fetching Saved Market Events in Background ===");
       final token = await SharedPreferencesHelper.getAccessToken();

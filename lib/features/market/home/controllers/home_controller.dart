@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:async';
-import 'dart:collection';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -64,9 +63,7 @@ class HomeController extends GetxController {
   final Set<int> _cachedEventIndexes = <int>{};
 
   static const int _maxEventsPerSection = 5; // Show only 5 events per platform
-  static const int _eventsPerPage = 5;
   static const int _maxPagesToLoad = 10; // Load up to 10 pages to get 5 valid events
-  static const int _maxAllTabEvents = 3; // Show 3 events from each platform in All tab
 
   int _polymarketPagesLoaded = 0;
   int _kalshiPagesLoaded = 0;
@@ -328,8 +325,9 @@ class HomeController extends GetxController {
         for (var event in eventsList) {
           final outcomes = event['question_outcome'] as List<dynamic>?;
 
-          if (event['title'] == null || event['title'].toString().isEmpty)
+          if (event['title'] == null || event['title'].toString().isEmpty) {
             continue;
+          }
           if (outcomes == null || outcomes.isEmpty) continue;
 
           // Filter out outcomes that are invalid (empty title or missing probability)
@@ -373,7 +371,7 @@ class HomeController extends GetxController {
             roundedPercentage += 1;
           }
 
-          final marketPercentage = '${roundedPercentage}%';
+          final marketPercentage = '$roundedPercentage%';
 
           tempEvents.add({
             'event_id': event['event_id'],
@@ -525,8 +523,9 @@ class HomeController extends GetxController {
         for (var event in eventsList) {
           final outcomes = event['outcomes'] as List<dynamic>?;
 
-          if (event['title'] == null || event['title'].toString().isEmpty)
+          if (event['title'] == null || event['title'].toString().isEmpty) {
             continue;
+          }
           if (outcomes == null || outcomes.isEmpty) continue;
 
           // Process outcomes to find the highest probability_yes (excluding 0 and 100)
@@ -580,7 +579,7 @@ class HomeController extends GetxController {
             roundedPercentage += 1;
           }
 
-          final marketPercentage = '${roundedPercentage}%';
+          final marketPercentage = '$roundedPercentage%';
 
           // For single outcome events, also store the NO probability
           double? probabilityNo;
@@ -1171,8 +1170,9 @@ class HomeController extends GetxController {
         for (var event in polymarketEvents) {
           final outcomes = event['question_outcome'] as List<dynamic>?;
 
-          if (event['title'] == null || event['title'].toString().isEmpty)
+          if (event['title'] == null || event['title'].toString().isEmpty) {
             continue;
+          }
           if (outcomes == null || outcomes.isEmpty) continue;
 
           final validOutcomes = outcomes.where((o) {
@@ -1213,7 +1213,7 @@ class HomeController extends GetxController {
             roundedPercentage += 1;
           }
 
-          final marketPercentage = '${roundedPercentage}%';
+          final marketPercentage = '$roundedPercentage%';
 
           tempEvents.add({
             'event_id': event['event_id'],
@@ -1236,8 +1236,9 @@ class HomeController extends GetxController {
         for (var event in kalshiEvents) {
           final outcomes = event['outcomes'] as List<dynamic>?;
 
-          if (event['title'] == null || event['title'].toString().isEmpty)
+          if (event['title'] == null || event['title'].toString().isEmpty) {
             continue;
+          }
           if (outcomes == null || outcomes.isEmpty) continue;
 
           String highestTeam = '';
@@ -1282,7 +1283,7 @@ class HomeController extends GetxController {
             roundedPercentage += 1;
           }
 
-          final marketPercentage = '${roundedPercentage}%';
+          final marketPercentage = '$roundedPercentage%';
 
           tempEvents.add({
             'event_id': event['event_ticker'],
@@ -1306,7 +1307,6 @@ class HomeController extends GetxController {
         print("Found ${tempEvents.length} total search results for: $query");
 
         // Fetch AI predictions for search results (limited to first 5)
-        int aiFetchCount = 0;
         for (int i = 0; i < tempEvents.length && i < 5; i++) {
           final e = tempEvents[i];
           final filtered = _buildFilteredOptions(e);
@@ -1797,8 +1797,9 @@ class HomeController extends GetxController {
         eventId = event['event_id'];
       }
 
-      if (event['title'] == null || event['title'].toString().isEmpty)
+      if (event['title'] == null || event['title'].toString().isEmpty) {
         continue;
+      }
       if (outcomes == null || outcomes.isEmpty) continue;
 
       String highestTeam = '';
@@ -1859,7 +1860,7 @@ class HomeController extends GetxController {
         roundedPercentage += 1;
       }
 
-      final marketPercentage = '${roundedPercentage}%';
+      final marketPercentage = '$roundedPercentage%';
 
       processedEvents.add({
         'event_id': eventId,
@@ -1909,6 +1910,7 @@ class HomeController extends GetxController {
   }
 
   void loadEventsWithCachedAI() async {
+    if (_isLoadingCache) return;
     try {
       _isLoadingCache = true;
 
@@ -1968,32 +1970,6 @@ class HomeController extends GetxController {
 
   // ================= SAVED EVENTS CACHE (30 MIN) =================
 
-  /// Fetch saved events in background after 30 min cache expires
-  Future<void> _fetchSavedEventsInBackground() async {
-    if (Platform.isIOS) return;
-    try {
-      print("=== Fetching Saved Market Events in Background ===");
-      final token = await SharedPreferencesHelper.getAccessToken();
-      if (token == null) return;
-
-      final url = Uri.parse('${Urls.baseUrl}/api/trade/saved-event-list/');
-      final response = await http.get(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        // Refresh data and fetch new AI predictions
-        await fetchSavedEvents();
-      }
-    } catch (e) {
-      print("Error fetching saved market events in background: $e");
-    }
-  }
-
   /// Load cached saved market events (30 min cache)
   Future<bool> loadCachedSavedEvents() async {
     try {
@@ -2019,7 +1995,7 @@ class HomeController extends GetxController {
       final List decoded = jsonDecode(cachedData);
 
       // Restore saved events from cache
-      if (decoded is List && decoded.isNotEmpty) {
+      if (decoded.isNotEmpty) {
         for (var item in decoded) {
           if (item is Map<String, dynamic>) {
             final marketPlace = item['marketPlace'] as String?;
@@ -2093,25 +2069,4 @@ class HomeController extends GetxController {
       print("Error caching saved market events: $e");
     }
   }
-}
-
-/// AI Request class for queue
-class _AiRequest {
-  final String eventName;
-  final List<String> options;
-  final List<double> marketPredictions;
-  final Map<String, dynamic> baseEvent;
-  final List<int>? originalIndices;
-  final Completer<Map<String, dynamic>> completer;
-  final String cacheKey;
-
-  _AiRequest({
-    required this.eventName,
-    required this.options,
-    required this.marketPredictions,
-    required this.baseEvent,
-    this.originalIndices,
-    required this.completer,
-    required this.cacheKey,
-  });
 }

@@ -15,7 +15,7 @@ class CustomAppbar2 extends StatelessWidget implements PreferredSizeWidget {
   final double? toolbarHeight;
 
   const CustomAppbar2({
-    Key? key,
+    super.key,
     required this.title,
     this.titleColor = Colors.black,
     this.titleStyle,
@@ -26,7 +26,7 @@ class CustomAppbar2 extends StatelessWidget implements PreferredSizeWidget {
     this.elevation = 0,
     this.backgroundColor,
     this.toolbarHeight,
-  }) : super(key: key);
+  });
 
   @override
   Size get preferredSize => Size.fromHeight(toolbarHeight ?? kToolbarHeight);

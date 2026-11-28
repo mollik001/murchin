@@ -6,7 +6,6 @@ import 'package:murcin/const/theme/app_color.dart';
 import 'package:murcin/const/theme/app_theme.dart';
 import 'package:murcin/const/widgets/custom_appbar.dart';
 import 'package:murcin/features/market/home/controllers/home_controller.dart';
-import 'package:murcin/features/market/home/screens/card_details_screen.dart';
 import 'package:murcin/features/market/home/widgets/polymarket_card.dart';
 import 'package:murcin/features/market/home/widgets/kalshi_card.dart';
 
@@ -67,7 +66,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Saved Events',
-                  style: AppTextStyles.headlineMedium?.copyWith(
+                  style: AppTextStyles.headlineMedium.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 16.sp,
                   ),
@@ -103,7 +102,7 @@ class _SavedScreenState extends State<SavedScreen> {
               SizedBox(height: 16.h),
               Text(
                 'Loading saved events...',
-                style: AppTextStyles.bodyLarge?.copyWith(
+                style: AppTextStyles.bodyLarge.copyWith(
                   color: Colors.grey.shade600,
                   fontWeight: FontWeight.w500,
                 ),
@@ -127,7 +126,7 @@ class _SavedScreenState extends State<SavedScreen> {
               SizedBox(height: 16.h),
               Text(
                 'No saved events',
-                style: AppTextStyles.bodyLarge?.copyWith(
+                style: AppTextStyles.bodyLarge.copyWith(
                   color: Colors.grey.shade600,
                   fontWeight: FontWeight.w500,
                 ),
@@ -140,9 +139,7 @@ class _SavedScreenState extends State<SavedScreen> {
       return Column(
         children: [
           // Polymarket Events
-          ...polyEvents.asMap().entries.map((entry) {
-            int index = entry.key;
-            final e = entry.value;
+          ...polyEvents.map((e) {
             return Padding(
               padding: EdgeInsets.only(bottom: 20.h),
               child: PolymarketCard(
@@ -173,12 +170,10 @@ class _SavedScreenState extends State<SavedScreen> {
                 aiExplanation: e['aiExplanation'] as String?,
               ),
             );
-          }).toList(),
+          }),
 
           // Kalshi Events
-          ...kalshiEvents.asMap().entries.map((entry) {
-            int index = entry.key;
-            final e = entry.value;
+          ...kalshiEvents.map((e) {
             final seriesTicker = e['series_ticker'] as String?;
             return Padding(
               padding: EdgeInsets.only(bottom: 20.h),
@@ -200,7 +195,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 canToggleSave: false, // Disable bookmark tap in saved page
               ),
             );
-          }).toList(),
+          }),
         ],
       );
     });

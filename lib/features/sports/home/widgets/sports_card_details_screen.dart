@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -180,7 +179,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
         'Error',
         'Event ID not available',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.withOpacity(0.9),
+        backgroundColor: Colors.red.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
       return;
@@ -263,7 +262,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
         'Saved',
         'Event saved to your list',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.primary.withOpacity(0.9),
+        backgroundColor: AppColors.primary.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
     } else if (mounted) {
@@ -277,7 +276,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
         'Error',
         'Failed to save event',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.withOpacity(0.9),
+        backgroundColor: Colors.red.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
     }
@@ -400,7 +399,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                           Expanded(
                             child: Text(
                               widget.title,
-                              style: AppTextStyles.bodyLarge?.copyWith(
+                              style: AppTextStyles.bodyLarge.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -445,7 +444,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                             ),
                             child: Text(
                               _getPlatformDisplayText(),
-                              style: AppTextStyles.bodySmall?.copyWith(
+                              style: AppTextStyles.bodySmall.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -454,7 +453,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                           SizedBox(width: 12.w),
                           Text(
                             widget.date,
-                            style: AppTextStyles.bodySmall?.copyWith(
+                            style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.w400,
                               fontSize: 12.sp,
                               color: const Color(0xff848484),
@@ -473,7 +472,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                   children: [
                     Text(
                       widget.title.contains('MLB') ? 'MLB' : 'NBA',
-                      style: AppTextStyles.bodyLarge?.copyWith(
+                      style: AppTextStyles.bodyLarge.copyWith(
                         color: Colors.black,
                         fontWeight: FontWeight.w700,
                         fontSize: 16.sp,
@@ -486,7 +485,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 48.w,
                       child: Text(
                         'Spread',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
                           fontSize: 14.sp,
@@ -499,7 +498,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 48.w,
                       child: Text(
                         'Money',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
                           fontSize: 14.sp,
@@ -512,7 +511,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 55.w,
                       child: Text(
                         'Total',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
                           fontSize: 14.sp,
@@ -557,7 +556,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                           Expanded(
                             child: Text(
                               widget.awayTeam ?? 'Away Team',
-                              style: AppTextStyles.bodyLarge?.copyWith(
+                              style: AppTextStyles.bodyLarge.copyWith(
                                 color: Colors.black,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14.sp,
@@ -594,7 +593,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                           SizedBox(width: 14.w),
                           Text(
                             'AI Prediction',
-                            style: AppTextStyles.bodySmall?.copyWith(
+                            style: AppTextStyles.bodySmall.copyWith(
                               color:  Color(0xff2B2B2B),
                               fontWeight: FontWeight.w800,
                               fontSize: 14.sp,
@@ -634,7 +633,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                             padding: EdgeInsets.symmetric(horizontal: 16.w),
                             child: Text(
                               'Vs',
-                              style: AppTextStyles.bodySmall?.copyWith(
+                              style: AppTextStyles.bodySmall.copyWith(
                                 color: Color(0xff203966),
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14.sp,
@@ -666,7 +665,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                           Expanded(
                             child: Text(
                               widget.homeTeam ?? 'Home Team',
-                              style: AppTextStyles.bodyLarge?.copyWith(
+                              style: AppTextStyles.bodyLarge.copyWith(
                                 color: Colors.black,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14.sp,
@@ -703,7 +702,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                           SizedBox(width: 14.w),
                           Text(
                             'AI Prediction',
-                            style: AppTextStyles.bodySmall?.copyWith(
+                            style: AppTextStyles.bodySmall.copyWith(
                               color: const Color(0xff2B2B2B),
                               fontWeight: FontWeight.w800,
                               fontSize: 14.sp,
@@ -872,7 +871,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                   Expanded(
                     child: Text(
                       title,
-                      style: AppTextStyles.bodyMedium?.copyWith(
+                      style: AppTextStyles.bodyMedium.copyWith(
                         color: Colors.black,
                         fontWeight: FontWeight.w500,
                         fontSize: 14.sp,
@@ -884,7 +883,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Over',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
                           fontSize: 13.sp,
@@ -897,7 +896,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Under',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
                           fontSize: 13.sp,
@@ -949,7 +948,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                   Expanded(
                     child: Text(
                       title,
-                      style: AppTextStyles.bodyMedium?.copyWith(
+                      style: AppTextStyles.bodyMedium.copyWith(
                         color: Colors.black,
                         fontWeight: FontWeight.w500,
                         fontSize: 14.sp,
@@ -961,7 +960,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Over',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
                           fontSize: 13.sp,
@@ -974,7 +973,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Under',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w800,
                           fontSize: 13.sp,
@@ -1060,7 +1059,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
             child: Center(
               child: Text(
                 initials,
-                style: AppTextStyles.bodySmall?.copyWith(
+                style: AppTextStyles.bodySmall.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
                   fontSize: 12.sp,
@@ -1072,7 +1071,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
           Expanded(
             child: Text(
               playerName,
-              style: AppTextStyles.bodySmall?.copyWith(
+              style: AppTextStyles.bodySmall.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w700,
                 fontSize: 13.sp,
@@ -1093,7 +1092,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Sportsbook',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFF3CB043),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1106,7 +1105,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Sportsbook',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFF3CB043),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1128,7 +1127,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       ),
                       child: Text(
                         over,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.sp,
@@ -1146,7 +1145,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       ),
                       child: Text(
                         under,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.sp,
@@ -1163,7 +1162,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'AI',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFFA81D06),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1176,7 +1175,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'AI',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFFA81D06),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1211,7 +1210,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                             ),
                             child: Text(
                               aiOver ?? '-',
-                              style: AppTextStyles.bodySmall?.copyWith(
+                              style: AppTextStyles.bodySmall.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12.sp,
@@ -1242,7 +1241,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                             ),
                             child: Text(
                               aiUnder ?? '-',
-                              style: AppTextStyles.bodySmall?.copyWith(
+                              style: AppTextStyles.bodySmall.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12.sp,
@@ -1287,7 +1286,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
             child: Center(
               child: Text(
                 initials,
-                style: AppTextStyles.bodySmall?.copyWith(
+                style: AppTextStyles.bodySmall.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
                   fontSize: 12.sp,
@@ -1299,7 +1298,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
           Expanded(
             child: Text(
               playerName,
-              style: AppTextStyles.bodySmall?.copyWith(
+              style: AppTextStyles.bodySmall.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w700,
                 fontSize: 13.sp,
@@ -1318,7 +1317,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                     width: 54.w,
                     child: Text(
                       'Sportsbook',
-                      style: AppTextStyles.bodySmall?.copyWith(
+                      style: AppTextStyles.bodySmall.copyWith(
                         color: const Color(0xFF3CB043),
                         fontWeight: FontWeight.w600,
                         fontSize: 10.sp,
@@ -1336,7 +1335,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                     ),
                     child: Text(
                       sportsbookValue,
-                      style: AppTextStyles.bodySmall?.copyWith(
+                      style: AppTextStyles.bodySmall.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
                         fontSize: 12.sp,
@@ -1353,7 +1352,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                     width: 54.w,
                     child: Text(
                       'AI',
-                      style: AppTextStyles.bodySmall?.copyWith(
+                      style: AppTextStyles.bodySmall.copyWith(
                         color: const Color(0xFFA81D06),
                         fontWeight: FontWeight.w600,
                         fontSize: 10.sp,
@@ -1384,7 +1383,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                         ),
                         child: Text(
                           aiValue ?? '-',
-                          style: AppTextStyles.bodySmall?.copyWith(
+                          style: AppTextStyles.bodySmall.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
                             fontSize: 12.sp,
@@ -1449,7 +1448,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
             child: Center(
               child: Text(
                 initials,
-                style: AppTextStyles.bodySmall?.copyWith(
+                style: AppTextStyles.bodySmall.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
                   fontSize: 12.sp,
@@ -1464,7 +1463,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
               children: [
                 Text(
                   name,
-                  style: AppTextStyles.bodyMedium?.copyWith(
+                  style: AppTextStyles.bodyMedium.copyWith(
                     color: Colors.black,
                     fontWeight: FontWeight.w700,
                     fontSize: 14.sp,
@@ -1473,7 +1472,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                 SizedBox(height: 2.h),
                 Text(
                   team,
-                  style: AppTextStyles.bodySmall?.copyWith(
+                  style: AppTextStyles.bodySmall.copyWith(
                     color: const Color(0xFF626262),
                     fontWeight: FontWeight.w400,
                     fontSize: 12.sp,
@@ -1487,7 +1486,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
             children: [
               Text(
                 'Sportsbook',
-                style: AppTextStyles.bodySmall?.copyWith(
+                style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.gray600,
                   fontWeight: FontWeight.w500,
                   fontSize: 10.sp,
@@ -1502,7 +1501,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                 ),
                 child: Text(
                   sportsbook,
-                  style: AppTextStyles.bodySmall?.copyWith(
+                  style: AppTextStyles.bodySmall.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                     fontSize: 12.sp,
@@ -1517,7 +1516,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
             children: [
               Text(
                 'AI',
-                style: AppTextStyles.bodySmall?.copyWith(
+                style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.gray600,
                   fontWeight: FontWeight.w500,
                   fontSize: 10.sp,
@@ -1532,7 +1531,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                 ),
                 child: Text(
                   ai,
-                  style: AppTextStyles.bodySmall?.copyWith(
+                  style: AppTextStyles.bodySmall.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                     fontSize: 12.sp,
@@ -1597,7 +1596,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
             child: Center(
               child: Text(
                 initials,
-                style: AppTextStyles.bodySmall?.copyWith(
+                style: AppTextStyles.bodySmall.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
                   fontSize: 12.sp,
@@ -1617,7 +1616,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                     name,
                     maxLines: 2,
                     overflow: TextOverflow.clip,
-                    style: AppTextStyles.bodyMedium?.copyWith(
+                    style: AppTextStyles.bodyMedium.copyWith(
                       color: Colors.black,
                       fontWeight: FontWeight.w700,
                       fontSize: 14.sp,
@@ -1631,7 +1630,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                     team,
                     maxLines: 2,
                     overflow: TextOverflow.clip,
-                    style: AppTextStyles.bodySmall?.copyWith(
+                    style: AppTextStyles.bodySmall.copyWith(
                       color: const Color(0xFF626262),
                       fontWeight: FontWeight.w400,
                       fontSize: 12.sp,
@@ -1653,7 +1652,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Sportsbook',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFF3CB043),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1666,7 +1665,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'Sportsbook',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFF3CB043),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1688,7 +1687,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       ),
                       child: Text(
                         sportsbookOver,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.sp,
@@ -1706,7 +1705,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       ),
                       child: Text(
                         sportsbookUnder,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.sp,
@@ -1723,7 +1722,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'AI',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFFA81D06),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1736,7 +1735,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       width: 54.w,
                       child: Text(
                         'AI',
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: const Color(0xFFA81D06),
                           fontWeight: FontWeight.w600,
                           fontSize: 10.sp,
@@ -1758,7 +1757,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       ),
                       child: Text(
                         aiOver,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.sp,
@@ -1776,7 +1775,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
                       ),
                       child: Text(
                         aiUnder,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.sp,
@@ -1803,7 +1802,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
       ),
       child: Text(
         value,
-        style: AppTextStyles.bodySmall?.copyWith(
+        style: AppTextStyles.bodySmall.copyWith(
           color: Colors.white,
           fontWeight: FontWeight.w600,
           fontSize: 12.sp,
@@ -1838,7 +1837,7 @@ class _SportsCardDetailsScreenState extends State<SportsCardDetailsScreen> {
       ),
       child: Text(
         _formatValue(value),
-        style: AppTextStyles.bodySmall?.copyWith(
+        style: AppTextStyles.bodySmall.copyWith(
           color: Colors.white,
           fontWeight: FontWeight.w600,
           fontSize: 12.sp,

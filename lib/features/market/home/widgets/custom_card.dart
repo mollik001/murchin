@@ -95,7 +95,7 @@ class _BaseCardState extends State<BaseCard> {
       'Saved',
       'Event saved to your list',
       snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.primary.withOpacity(0.9),
+      backgroundColor: AppColors.primary.withValues(alpha: 0.9),
       colorText: Colors.white,
     );
   }
@@ -128,7 +128,7 @@ class _BaseCardState extends State<BaseCard> {
                   children: [
                     Text(widget.title,
                         style: AppTextStyles.bodyLarge
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                            .copyWith(fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
@@ -159,12 +159,12 @@ class _BaseCardState extends State<BaseCard> {
                   border: Border.all(color: widget.platformTagBorderColor ?? widget.borderColor, width: 1.w),
                 ),
                 child: Text(widget.platform,
-                    style: AppTextStyles.bodySmall?.copyWith(
+                    style: AppTextStyles.bodySmall.copyWith(
                         color: Colors.white, fontWeight: FontWeight.w600)),
               ),
               SizedBox(width: 12.w),
               Text(widget.date,
-                  style: AppTextStyles.bodySmall?.copyWith(
+                  style: AppTextStyles.bodySmall.copyWith(
                       fontWeight: FontWeight.w400,
                       fontSize: 12.sp,
                       color: const Color(0xff848484))),

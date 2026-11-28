@@ -70,7 +70,6 @@ class SportsHomeController extends GetxController {
   static const String _savedEventsCacheTimestampKey = 'cached_saved_sports_timestamp_v1';
   static const Duration _savedCacheDuration = Duration(minutes: 30);
 
-  final Set<int> _cachedEventIndexes = <int>{};
   // No limit on events - show all current/upcoming events
 
   @override
@@ -501,161 +500,6 @@ class SportsHomeController extends GetxController {
       if (!backgroundOnly) hasError.value = true;
     } finally {
       isLoading.value = false;
-    }
-  }
-
-  /// Fetch AI predictions synchronously (waits for completion)
-  Future<void> _fetchAllAiPredictionsSync(List<SportsbookEvent> eventsList, {required bool isMlb}) async {
-    List<Future<void>> aiFetchFutures = [];
-
-    for (int i = 0; i < eventsList.length; i++) {
-      final event = eventsList[i];
-
-      // Fetch AI for ALL bookmarks (not just first one)
-      for (int j = 0; j < event.bookmark.length; j++) {
-        final bookmark = event.bookmark[j];
-
-        // Skip if AI moneyline already exists for this bookmark
-        if (bookmark.aiMoneylineAway != null && bookmark.aiMoneylineHome != null) {
-          continue;
-        }
-
-        aiFetchFutures.add(
-          fetchAIForBookmark(event, bookmark, i, j).then((aiData) async {
-            // Skip if AI data is null
-            if (aiData == null) {
-              print("Sportsbook AI returned null for bookmark");
-              return;
-            }
-
-            final targetList = isMlb ? _mlbEvents : _sportsbookEvents;
-            final idx = targetList.indexWhere(
-              (ev) => ev.eventId == event.eventId,
-            );
-
-            if (idx != -1) {
-              final currentEvent = targetList[idx];
-              final currentBookmarks = List<Bookmark>.from(currentEvent.bookmark);
-
-              // Ensure we have a bookmark at index j
-              if (j >= currentBookmarks.length) {
-                return;
-              }
-
-              // Save moneyline values for this bookmark
-              currentBookmarks[j] = currentBookmarks[j].copyWith(
-                aiMoneylineAway: aiData['aiMoneylineAway'],
-                aiMoneylineHome: aiData['aiMoneylineHome'],
-                aiSpreadAway: aiData['aiSpreadAway'],
-                aiSpreadHome: aiData['aiSpreadHome'],
-                aiTotalOver: aiData['aiTotalOver'],
-                aiTotalUnder: aiData['aiTotalUnder'],
-              );
-
-              final updatedEvent = currentEvent.copyWith(
-                bookmark: currentBookmarks,
-              );
-
-              targetList[idx] = updatedEvent;
-              targetList.refresh();
-            }
-          }),
-        );
-      }
-    }
-
-    // Wait for all AI fetches to complete
-    if (aiFetchFutures.isNotEmpty) {
-      await Future.wait(aiFetchFutures);
-      print("All AI predictions fetched for ${isMlb ? 'MLB' : 'NBA'}!");
-    }
-  }
-
-  /// Fetch AI predictions asynchronously (doesn't block)
-  void _fetchAllAiPredictionsAsync(List<SportsbookEvent> eventsList, {required bool isMlb, bool shouldCache = true}) {
-    int completedCount = 0;
-    int totalCount = 0;
-
-    // Count total AI fetches needed
-    for (int i = 0; i < eventsList.length; i++) {
-      final event = eventsList[i];
-      for (int j = 0; j < event.bookmark.length; j++) {
-        final bookmark = event.bookmark[j];
-        if (bookmark.aiMoneylineAway == null || bookmark.aiMoneylineHome == null) {
-          totalCount++;
-        }
-      }
-    }
-
-    // No AI fetches needed, return
-    if (totalCount == 0) {
-      if (shouldCache) isMlb ? cacheMlbEvents() : cacheSportsbookEvents();
-      return;
-    }
-
-    for (int i = 0; i < eventsList.length; i++) {
-      final event = eventsList[i];
-
-      // Fetch AI for ALL bookmarks (not just first one)
-      for (int j = 0; j < event.bookmark.length; j++) {
-        final bookmark = event.bookmark[j];
-
-        // Skip if AI moneyline already exists for this bookmark
-        if (bookmark.aiMoneylineAway != null && bookmark.aiMoneylineHome != null) {
-          continue;
-        }
-
-        fetchAIForBookmark(event, bookmark, i, j).then((aiData) async {
-          completedCount++;
-
-          // Skip if AI data is null
-          if (aiData == null) {
-            print("Sportsbook AI returned null for bookmark");
-            // Cache even if some AI failed
-            if (shouldCache && completedCount >= totalCount) {
-              isMlb ? cacheMlbEvents() : cacheSportsbookEvents();
-            }
-            return;
-          }
-
-          final targetList = isMlb ? _mlbEvents : _sportsbookEvents;
-          final idx = targetList.indexWhere(
-            (ev) => ev.eventId == event.eventId,
-          );
-
-          if (idx != -1) {
-            final currentEvent = targetList[idx];
-            final currentBookmarks = List<Bookmark>.from(currentEvent.bookmark);
-
-            // Ensure we have a bookmark at index j
-            if (j >= currentBookmarks.length) {
-              return;
-            }
-
-            // Save moneyline values for this bookmark
-            currentBookmarks[j] = currentBookmarks[j].copyWith(
-              aiMoneylineAway: aiData['aiMoneylineAway'],
-              aiMoneylineHome: aiData['aiMoneylineHome'],
-              aiSpreadAway: aiData['aiSpreadAway'],
-              aiSpreadHome: aiData['aiSpreadHome'],
-              aiTotalOver: aiData['aiTotalOver'],
-              aiTotalUnder: aiData['aiTotalUnder'],
-            );
-
-            final updatedEvent = currentEvent.copyWith(
-              bookmark: currentBookmarks,
-            );
-
-            targetList[idx] = updatedEvent;
-            targetList.refresh();
-
-            // Cache after all AI fetches complete
-            if (shouldCache && completedCount >= totalCount) {
-              isMlb ? cacheMlbEvents() : cacheSportsbookEvents();
-            }
-          }
-        });
-      }
     }
   }
 
@@ -1452,6 +1296,7 @@ class SportsHomeController extends GetxController {
 
           // Cache saved events
           cacheSavedEvents();
+          _fetchAiForSavedEvents();
         } else {
           print("No saved sportsbook events found or sportsbook_events key missing, keeping existing local data");
         }
@@ -1743,7 +1588,7 @@ class SportsHomeController extends GetxController {
       final List decoded = jsonDecode(cachedData);
       
       // Restore saved events from cache
-      if (decoded is List && decoded.isNotEmpty) {
+      if (decoded.isNotEmpty) {
         for (var item in decoded) {
           if (item is Map<String, dynamic>) {
             final marketPlace = item['marketPlace'] as String?;

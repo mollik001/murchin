@@ -83,11 +83,11 @@ class SportsBaseCard extends StatelessWidget {
                       children: [
                         Text(title,
                             style: AppTextStyles.bodyLarge
-                                ?.copyWith(fontWeight: FontWeight.w700)),
+                                .copyWith(fontWeight: FontWeight.w700)),
                         if (subtitle.isNotEmpty) ...[
                           SizedBox(height: 4.h),
                           Text(subtitle,
-                              style: AppTextStyles.bodyMedium?.copyWith(
+                              style: AppTextStyles.bodyMedium.copyWith(
                                 color: const Color(0xff848484),
                                 fontWeight: FontWeight.w400,
                                 fontSize: 14.sp,
@@ -173,7 +173,7 @@ class SportsBaseCard extends StatelessWidget {
                             'Saved',
                             'Event saved to your list',
                             snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: AppColors.primary.withOpacity(0.9),
+                            backgroundColor: AppColors.primary.withValues(alpha: 0.9),
                             colorText: Colors.white,
                           );
 
@@ -185,7 +185,7 @@ class SportsBaseCard extends StatelessWidget {
                             'Error',
                             'Failed to save event',
                             snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: Colors.red.withOpacity(0.9),
+                            backgroundColor: Colors.red.withValues(alpha: 0.9),
                             colorText: Colors.white,
                           );
                         }
@@ -214,7 +214,7 @@ class SportsBaseCard extends StatelessWidget {
                       border: Border.all(color: platformTagBorderColor ?? borderColor, width: 1.w),
                     ),
                     child: Text(platform,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                             color: Colors.white, fontWeight: FontWeight.w600)),
                   ),
                   SizedBox(width: 12.w),
@@ -222,7 +222,7 @@ class SportsBaseCard extends StatelessWidget {
                     child: Text(date,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                             fontWeight: FontWeight.w400,
                             fontSize: 12.sp,
                             color: const Color(0xff848484))),

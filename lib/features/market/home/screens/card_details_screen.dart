@@ -213,7 +213,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         'Error',
         'Event ID not available',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.withOpacity(0.9),
+        backgroundColor: Colors.red.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
       return;
@@ -273,7 +273,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         'Saved',
         'Event saved to your list',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.primary.withOpacity(0.9),
+        backgroundColor: AppColors.primary.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
     } else if (mounted) {
@@ -281,7 +281,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         'Error',
         'Failed to save event',
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.withOpacity(0.9),
+        backgroundColor: Colors.red.withValues(alpha: 0.9),
         colorText: Colors.white,
       );
     }
@@ -295,7 +295,6 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
   Widget build(BuildContext context) {
     // Use fresh AI data if available, otherwise use widget data
     final aiExplanation = _freshAiExplanation ?? widget.aiExplanation ?? '';
-    final aiPercentage = _freshAiPercentage ?? widget.aiPercentage ?? 'N/A';
     final aiPercentages = _freshAiPercentages ?? widget.aiPercentages ?? [];
 
     return Scaffold(
@@ -443,8 +442,8 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primary.withOpacity(0.8),
-            AppColors.primaryLight.withOpacity(0.6),
+            AppColors.primary.withValues(alpha: 0.8),
+            AppColors.primaryLight.withValues(alpha: 0.6),
           ],
         ),
         image: const DecorationImage(
@@ -530,7 +529,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 
     final description = explanation ??
         'Our AI model predicts ${widget.team} has a slightly higher chance '
-        '(${widget.aiPercentage}) than the market suggests (${widget.marketPercentage}). '
+        '(${_freshAiPercentage ?? widget.aiPercentage}) than the market suggests (${widget.marketPercentage}). '
         'Historical data shows early frontrunners often maintain leads.';
 
     return Text(

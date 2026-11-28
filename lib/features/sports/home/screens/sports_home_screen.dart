@@ -1,8 +1,6 @@
 // lib/features/sports/home/screens/sports_home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:murcin/const/theme/app_color.dart';
-import 'package:murcin/const/widgets/custom_appbar.dart';
 import 'package:murcin/features/selection/selection_screen.dart';
 import 'package:murcin/features/sports/home/controllers/sports_home_controller.dart';
 
@@ -45,36 +43,6 @@ class _SportsHomeScreenState extends State<SportsHomeScreen> {
     } catch (e) {
       return dateStr;
     }
-  }
-
-  Color _getBgColor(String marketTitle) {
-    switch (marketTitle.toLowerCase()) {
-      case 'fanduel':
-        return fanduelBgColor;
-      case 'draftkings':
-        return draftkingsBgColor;
-      case 'betmgm':
-        return betmgmBgColor;
-      default:
-        return unselectedBgColor;
-    }
-  }
-
-  Color _getPlatformTagBgColor(String marketTitle) {
-    switch (marketTitle.toLowerCase()) {
-      case 'fanduel':
-        return AppColors.fanduelColor;
-      case 'draftkings':
-        return AppColors.draftkingsColor;
-      case 'betmgm':
-        return AppColors.betmgmColor;
-      default:
-        return _getBgColor(marketTitle);
-    }
-  }
-
-  Color _getPlatformTagBorderColor(String marketTitle) {
-    return Colors.black;
   }
 
   @override

@@ -64,7 +64,7 @@ class _SportsSavedScreenState extends State<SportsSavedScreen> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Saved Events',
-                  style: AppTextStyles.headlineMedium?.copyWith(
+                  style: AppTextStyles.headlineMedium.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 16.sp,
                   ),
@@ -111,7 +111,7 @@ class _SportsSavedScreenState extends State<SportsSavedScreen> {
                 SizedBox(height: 16.h),
                 Text(
                   'No saved events',
-                  style: AppTextStyles.bodyLarge?.copyWith(
+                  style: AppTextStyles.bodyLarge.copyWith(
                     color: Colors.grey.shade600,
                     fontWeight: FontWeight.w500,
                   ),

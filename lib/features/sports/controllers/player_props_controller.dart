@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:murcin/const/service/endpoint.dart';
@@ -28,10 +27,6 @@ class PlayerPropsController extends GetxController {
     _aiLoadedCategories.refresh();
   }
 
-  @override
-  void onInit() {
-    super.onInit();
-  }
 
   /// Fetch player props data
   Future<void> fetchPlayerProps({

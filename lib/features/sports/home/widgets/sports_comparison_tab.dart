@@ -34,7 +34,7 @@ class SportsComparisonTab extends StatelessWidget {
         children: [
           Text(
             title,
-            style: AppTextStyles.bodyLarge?.copyWith(
+            style: AppTextStyles.bodyLarge.copyWith(
               fontWeight: FontWeight.w500,
               fontSize: 14.sp,
             ),
@@ -57,7 +57,7 @@ class SportsComparisonTab extends StatelessWidget {
           else
             Text(
               percentage!,
-              style: AppTextStyles.headlineSmall?.copyWith(
+              style: AppTextStyles.headlineSmall.copyWith(
                 color: percentageColor,
                 fontWeight: FontWeight.w600,
                 fontSize: 28.sp,
@@ -82,7 +82,7 @@ class SportsComparisonTab extends StatelessWidget {
           else
             Text(
               team!,
-              style: AppTextStyles.bodyMedium?.copyWith(
+              style: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.gray600,
                 fontWeight: FontWeight.w500,
               ),

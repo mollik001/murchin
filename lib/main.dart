@@ -8,41 +8,41 @@ import 'package:murcin/features/onboarding/onboarding_screen.dart';
 
 void main() {
   // Run everything inside a single zone so bindings and runApp use the same zone
-  runZonedGuarded(() async {
-    WidgetsFlutterBinding.ensureInitialized();
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-    // Initialize Firebase before any Firebase usage
-    try {
-      await Firebase.initializeApp();
-      print('✅ Firebase initialized');
-    } catch (e, st) { 
-      print('❌ Firebase initialization failed: $e\n$st');
-      // Continue — app may still fail if Firebase is required
-    }
+      // Initialize Firebase before any Firebase usage
+      try {
+        await Firebase.initializeApp();
+        print('✅ Firebase initialized');
+      } catch (e, st) {
+        print('❌ Firebase initialization failed: $e\n$st');
+        // Continue — app may still fail if Firebase is required
+      }
 
-    // Pre-load Google Fonts (after Firebase init)
-    await _preloadGoogleFonts();
+      // Pre-load Google Fonts (after Firebase init)
+      await _preloadGoogleFonts();
 
-    // Capture Flutter errors
-    FlutterError.onError = (details) {
-      FlutterError.presentError(details);
-      print('FlutterError: ${details.exceptionAsString()}');
-      print(details.stack);
-    };
+      // Capture Flutter errors
+      FlutterError.onError = (details) {
+        FlutterError.presentError(details);
+        print('FlutterError: ${details.exceptionAsString()}');
+        print(details.stack);
+      };
 
-    runApp(const MyApp());
-  }, (error, stack) {
-    print('Uncaught zone error: $error\n$stack');
-  });
+      runApp(const MyApp());
+    },
+    (error, stack) {
+      print('Uncaught zone error: $error\n$stack');
+    },
+  );
 }
 
 // Function to pre-load Google Fonts
 Future<void> _preloadGoogleFonts() async {
   try {
-    await GoogleFonts.pendingFonts([
-      GoogleFonts.roboto(),
-      GoogleFonts.inter(),
-    ]);
+    await GoogleFonts.pendingFonts([GoogleFonts.roboto(), GoogleFonts.inter()]);
     print("✅ Google Fonts pre-loaded successfully");
   } catch (e) {
     print("⚠️ Error pre-loading Google Fonts: $e");
@@ -66,9 +66,7 @@ class MyApp extends StatelessWidget {
           theme: ThemeData(
             // Apply Google Fonts to the entire app
             fontFamily: GoogleFonts.roboto().fontFamily,
-            textTheme: GoogleFonts.robotoTextTheme(
-              Theme.of(context).textTheme,
-            ),
+            textTheme: GoogleFonts.robotoTextTheme(Theme.of(context).textTheme),
             colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
             useMaterial3: true,
           ),
@@ -79,8 +77,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
-
-
-
-

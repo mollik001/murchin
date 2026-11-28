@@ -11,9 +11,4 @@ class BottomNavbarController extends GetxController {
     }
   }
 
-  @override
-  void onInit() {
-    super.onInit();
-    // Initialize any data here
-  }
 }

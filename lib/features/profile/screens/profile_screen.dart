@@ -11,11 +11,8 @@ import 'package:murcin/const/theme/app_theme.dart';
 import 'package:murcin/const/widgets/custom_appbar.dart';
 import 'package:murcin/const/widgets/custom_button.dart';
 import 'package:murcin/features/auth/signin_screen.dart';
-import 'package:murcin/features/market/navbar/market_navbar_screen.dart';
 import 'package:murcin/features/profile/controllers/profile_controller.dart';
 import 'package:murcin/features/profile/screens/terms_screen.dart';
-import 'package:murcin/features/selection/selection_screen.dart';
-import 'package:murcin/features/sports/navbar/sports_navbar_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -25,8 +22,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Track popup visibility
-  bool _showPopup = false;
   final GlobalKey _threeDotsKey = GlobalKey();
   final ImagePicker _picker = ImagePicker(); // Declare at class level
 
@@ -115,11 +110,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.r),
         side: BorderSide(
-          color: AppColors.gray300 ?? const Color(0xFFE6E6E6),
+          color: AppColors.gray300,
           width: 1.w,
         ),
       ),
-      color: Colors.white.withOpacity(0.95), // Transparent background
+      color: Colors.white.withValues(alpha: 0.95), // Transparent background
       items: [
         // Commented out Edit option
         // PopupMenuItem(
@@ -160,7 +155,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SizedBox(width: 12.w),
               Text(
                 'Delete account',
-                style: AppTextStyles.bodyMedium?.copyWith(
+                style: AppTextStyles.bodyMedium.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
                   fontSize: 14.sp,
@@ -190,11 +185,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showEditProfileDialog() {
   TextEditingController nameController = TextEditingController(text: _name);
-  File? _tempSelectedImage = _selectedProfileImage; // Use temp variable for dialog
+  File? tempSelectedImage = _selectedProfileImage; // Use temp variable for dialog
   
   showDialog(
     context: context,
-    barrierColor: Colors.black.withOpacity(0.4),
+    barrierColor: Colors.black.withValues(alpha: 0.4),
     builder: (BuildContext context) {
       return StatefulBuilder(
         builder: (BuildContext context, StateSetter setDialogState) {
@@ -223,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           alignment: Alignment.center,
                           child: Text(
                             'Edit Profile',
-                            style: AppTextStyles.headlineMedium?.copyWith(
+                            style: AppTextStyles.headlineMedium.copyWith(
                               color: Colors.black,
                               fontWeight: FontWeight.w700,
                               fontSize: 18.sp,
@@ -262,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               await _showImagePickerOptions(context, (File? image) {
                                 if (image != null) {
                                   setDialogState(() {
-                                    _tempSelectedImage = image;
+                                    tempSelectedImage = image;
                                   });
                                 }
                               });
@@ -275,14 +270,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: AppColors.gray300 ?? const Color(0xFFE6E6E6),
+                                      color: AppColors.gray300,
                                       width: 1.w,
                                     ),
                                   ),
                                   child: ClipOval(
-                                    child: _tempSelectedImage != null
+                                    child: tempSelectedImage != null
                                         ? Image.file(
-                                            _tempSelectedImage!,
+                                            tempSelectedImage!,
                                             fit: BoxFit.cover,
                                             width: 100.w,
                                             height: 100.w,
@@ -338,14 +333,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               await _showImagePickerOptions(context, (File? image) {
                                 if (image != null) {
                                   setDialogState(() {
-                                    _tempSelectedImage = image;
+                                    tempSelectedImage = image;
                                   });
                                 }
                               });
                             },
                             child: Text(
                               'Change photo',
-                              style: AppTextStyles.bodyMedium?.copyWith(
+                              style: AppTextStyles.bodyMedium.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14.sp,
@@ -363,7 +358,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Name',
-                        style: AppTextStyles.bodyMedium?.copyWith(
+                        style: AppTextStyles.bodyMedium.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w600,
                           fontSize: 14.sp,
@@ -378,13 +373,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12.r),
                         border: Border.all(
-                          color: AppColors.gray300 ?? const Color(0xFFE6E6E6),
+                          color: AppColors.gray300,
                           width: 1.w,
                         ),
                       ),
                       child: TextField(
                         controller: nameController,
-                        style: AppTextStyles.bodyMedium?.copyWith(
+                        style: AppTextStyles.bodyMedium.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.w500,
                           fontSize: 14.sp,
@@ -393,7 +388,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                           border: InputBorder.none,
                           hintText: 'Enter your name',
-                          hintStyle: AppTextStyles.bodyMedium?.copyWith(
+                          hintStyle: AppTextStyles.bodyMedium.copyWith(
                             color: AppColors.gray500,
                             fontWeight: FontWeight.w400,
                             fontSize: 14.sp,
@@ -424,7 +419,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         await SharedPreferencesHelper.saveUserName(nameController.text.trim());
                         
                         // Update profile image if changed
-                        if (_tempSelectedImage != null) {
+                        if (tempSelectedImage != null) {
                           // In a real app, you'd upload this to your server
                           // For now, we'll just update the local state
                          // _profileController.updateProfileImage(_tempSelectedImage!);
@@ -433,7 +428,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         // Update the main state
                         setState(() {
                           _name = nameController.text.trim();
-                          _selectedProfileImage = _tempSelectedImage;
+                          _selectedProfileImage = tempSelectedImage;
                         });
                         
                         Navigator.of(context).pop();
@@ -442,7 +437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'Profile Updated',
                           'Your profile has been updated successfully',
                           snackPosition: SnackPosition.BOTTOM,
-                          backgroundColor: AppColors.primary.withOpacity(0.9),
+                          backgroundColor: AppColors.primary.withValues(alpha: 0.9),
                           colorText: Colors.white,
                         );
                       },
@@ -489,7 +484,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SizedBox(height: 20.h),
               Text(
                 'Choose Profile Photo',
-                style: AppTextStyles.headlineSmall?.copyWith(
+                style: AppTextStyles.headlineSmall.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w700,
                   fontSize: 18.sp,
@@ -530,7 +525,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           width: 60.w,
                           height: 60.w,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(30.r),
                           ),
                           child: Icon(
@@ -542,7 +537,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         SizedBox(height: 8.h),
                         Text(
                           'Camera',
-                          style: AppTextStyles.bodyMedium?.copyWith(
+                          style: AppTextStyles.bodyMedium.copyWith(
                             color: Colors.black,
                             fontWeight: FontWeight.w500,
                             fontSize: 14.sp,
@@ -583,7 +578,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           width: 60.w,
                           height: 60.w,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(30.r),
                           ),
                           child: Icon(
@@ -595,7 +590,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         SizedBox(height: 8.h),
                         Text(
                           'Gallery',
-                          style: AppTextStyles.bodyMedium?.copyWith(
+                          style: AppTextStyles.bodyMedium.copyWith(
                             color: Colors.black,
                             fontWeight: FontWeight.w500,
                             fontSize: 14.sp,
@@ -613,7 +608,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: EdgeInsets.symmetric(vertical: 16.h),
                   child: Text(
                     'Cancel',
-                    style: AppTextStyles.bodyLarge?.copyWith(
+                    style: AppTextStyles.bodyLarge.copyWith(
                       color: Colors.red,
                       fontWeight: FontWeight.w600,
                       fontSize: 16.sp,
@@ -649,7 +644,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   width: 60.w,
                   height: 60.w,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF44336).withOpacity(0.1),
+                    color: const Color(0xFFF44336).withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -664,7 +659,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Title
                 Text(
                   'Delete Account?',
-                  style: AppTextStyles.headlineSmall?.copyWith(
+                  style: AppTextStyles.headlineSmall.copyWith(
                     color: Colors.black,
                     fontWeight: FontWeight.w700,
                     fontSize: 18.sp,
@@ -677,7 +672,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Message
                 Text(
                   'This action cannot be undone. All your data will be permanently deleted.',
-                  style: AppTextStyles.bodyMedium?.copyWith(
+                  style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.gray600,
                     fontWeight: FontWeight.w400,
                     fontSize: 14.sp,
@@ -703,7 +698,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Center(
                             child: Text(
                               'Cancel',
-                              style: AppTextStyles.bodyLarge?.copyWith(
+                              style: AppTextStyles.bodyLarge.copyWith(
                                 color: AppColors.gray700,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 16.sp,
@@ -734,7 +729,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Center(
                             child: Text(
                               'Delete',
-                              style: AppTextStyles.bodyLarge?.copyWith(
+                              style: AppTextStyles.bodyLarge.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 16.sp,
@@ -775,7 +770,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   width: 60.w,
                   height: 60.w,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
+                    color: AppColors.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -790,7 +785,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Title
                 Text(
                   'Logout?',
-                  style: AppTextStyles.headlineSmall?.copyWith(
+                  style: AppTextStyles.headlineSmall.copyWith(
                     color: Colors.black,
                     fontWeight: FontWeight.w700,
                     fontSize: 18.sp,
@@ -803,7 +798,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Message
                 Text(
                   'Are you sure you want to logout from your account?',
-                  style: AppTextStyles.bodyMedium?.copyWith(
+                  style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.gray600,
                     fontWeight: FontWeight.w400,
                     fontSize: 14.sp,
@@ -829,7 +824,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Center(
                             child: Text(
                               'Cancel',
-                              style: AppTextStyles.bodyLarge?.copyWith(
+                              style: AppTextStyles.bodyLarge.copyWith(
                                 color: AppColors.gray700,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 16.sp,
@@ -854,7 +849,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             'Logged out',
                             'You have been successfully logged out',
                             snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: AppColors.primary.withOpacity(0.9),
+                            backgroundColor: AppColors.primary.withValues(alpha: 0.9),
                             colorText: Colors.white,
                           );
                         },
@@ -867,7 +862,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Center(
                             child: Text(
                               'Logout',
-                              style: AppTextStyles.bodyLarge?.copyWith(
+                              style: AppTextStyles.bodyLarge.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 16.sp,
@@ -907,7 +902,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Profile',
-                  style: AppTextStyles.headlineMedium?.copyWith(
+                  style: AppTextStyles.headlineMedium.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 16.sp,
                   ),
@@ -924,7 +919,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: Colors.transparent,
                   borderRadius: BorderRadius.circular(12.r),
                   border: Border.all(
-                    color: AppColors.gray300 ?? const Color(0xFFE6E6E6),
+                    color: AppColors.gray300,
                     width: 1.w,
                   ),
                 ),
@@ -973,7 +968,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           // Bold Name
                           Text(
                             _name,
-                            style: AppTextStyles.headlineSmall?.copyWith(
+                            style: AppTextStyles.headlineSmall.copyWith(
                               color: Colors.black,
                               fontWeight: FontWeight.w600,
                               fontSize: 16.sp,
@@ -985,7 +980,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           // Grey Email
                           Text(
                             _email,
-                            style: AppTextStyles.bodyMedium?.copyWith(
+                            style: AppTextStyles.bodyMedium.copyWith(
                               color: const Color(0xff848484),
                               fontWeight: FontWeight.w400,
                               fontSize: 14.sp,
@@ -1021,7 +1016,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               //     color: Colors.transparent,
               //     borderRadius: BorderRadius.circular(12.r),
               //     border: Border.all(
-              //       color: AppColors.gray300 ?? const Color(0xFFE6E6E6),
+              //       color: AppColors.gray300,
               //       width: 1.w,
               //     ),
               //   ),
@@ -1106,7 +1101,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Expanded(
                         child: Text(
                           'Terms and Privacy Policy',
-                          style: AppTextStyles.bodyLarge?.copyWith(
+                          style: AppTextStyles.bodyLarge.copyWith(
                             color: Colors.black,
                             fontWeight: FontWeight.w500,
                             fontSize: 14.sp,
@@ -1126,7 +1121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               
               // Divider
               Divider(
-                color: AppColors.gray200 ?? const Color(0xFFEEEEEE),
+                color: AppColors.gray200,
                 height: 1.h,
                 thickness: 1.w,
               ),
@@ -1156,7 +1151,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Expanded(
                         child: Text(
                           'Log out',
-                          style: AppTextStyles.bodyLarge?.copyWith(
+                          style: AppTextStyles.bodyLarge.copyWith(
                             fontWeight: FontWeight.w500,
                             fontSize: 14.sp,
                           ),

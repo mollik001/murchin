@@ -47,9 +47,18 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
     if (sportsController.nflEvents.isEmpty && !sportsController.isLoading.value) {
       sportsController.fetchNflEvents();
     }
+
+    if (sportsController.sportsbookEvents.isEmpty && !sportsController.isLoading.value) {
+      sportsController.fetchSportsbookEvents();
+    }
     
-    if (sportsController.mlbEvents.isEmpty && !sportsController.isLoading.value) {
-      sportsController.fetchMlbEvents();
+    // if (sportsController.mlbEvents.isEmpty && !sportsController.isLoading.value) {
+    //   sportsController.fetchMlbEvents();
+    // }
+
+    final hasFanDuelOdds = nbaFinalsController.getOddsForPlatform('FanDuel').isNotEmpty;
+    if (!hasFanDuelOdds && !nbaFinalsController.isLoading.value) {
+      nbaFinalsController.fetchNbaFinalsOddsWithCache();
     }
 
     // Add scroll listener for pagination
@@ -67,8 +76,8 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
     if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200 &&
         !sportsController.isRefreshing.value) { 
       
-       // Index 0: NFL, Index 1: MLB
-       if (selectedCategoryIndex == 0) {
+       final currentCategory = categoryTabs[selectedCategoryIndex];
+       if (currentCategory == 'NFL') {
          if (sportsController.nflNextPageUrl != null) {
            sportsController.loadMoreNflEvents();
            _hasShownEndSnackbar = false;
@@ -83,7 +92,22 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
              borderRadius: 8,
            );
          }
-       } else if (selectedCategoryIndex == 1) {
+       } else if (currentCategory == 'NBA Odds' || currentCategory == 'NBA') {
+         if (sportsController.nextPageUrl != null) {
+           sportsController.loadMoreSportsbookEvents();
+           _hasShownEndSnackbar = false;
+         } else if (!_hasShownEndSnackbar && mounted) {
+           _hasShownEndSnackbar = true;
+           Get.snackbar(
+             'End of list',
+             'You have reached the end',
+             snackPosition: SnackPosition.BOTTOM,
+             duration: const Duration(seconds: 2),
+             margin: const EdgeInsets.all(16),
+             borderRadius: 8,
+           );
+         }
+       } else if (currentCategory == 'MLB') {
          if (sportsController.mlbNextPageUrl != null) {
            sportsController.loadMoreMlbEvents();
            _hasShownEndSnackbar = false;
@@ -108,14 +132,22 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
   final Color betmgmBgColor = const Color(0xFFA79D2C);
 
   final List<String> platformTabs = ['All Platforms', 'DraftKings', 'FanDuel', 'BetMGM'];
-  // First NFL, then MLB
-  final List<String> categoryTabs = ['NFL', 'MLB'];
+  // Active sports categories
+  final List<String> categoryTabs = [
+    'NFL',
+    'NBA Odds',
+    'NBA Finals',
+    // 'MLB', // Hidden from sportsbook section
+  ];
   int selectedCategoryIndex = 0;
 
   Widget _buildSearchBar() {
-    // HIDING NBA Finals search bar logic - only MLB now
-    // Original: Hide search bar for NBA Finals category (index 1)
     return Obx(() {
+      final currentCategory = categoryTabs[selectedCategoryIndex];
+      // Hide search bar for NBA Finals category
+      if (currentCategory == 'NBA Finals') {
+        return const SizedBox.shrink();
+      }
       
       final hasText = sportsController.searchController.text.isNotEmpty;
       final isSearching = sportsController.isSearching.value;
@@ -233,11 +265,73 @@ class _SportsEventsScreenState extends State<SportsEventsScreen> {
 
 return GetBuilder<NbaFinalsOddsController>(
                         builder: (nbaController) {
-                          final isNflSelected = selectedCategoryIndex == 0;
-                          final events = isNflSelected 
+                          final currentCategory = categoryTabs[selectedCategoryIndex];
+                          final isNbaFinalsCategory = currentCategory == 'NBA Finals';
+
+                          // NBA Finals category handling
+                          if (isNbaFinalsCategory) {
+                            final hasFanDuelOdds = (nbaFinalsController.getOddsForPlatform('FanDuel').isNotEmpty);
+                            final hasDraftKingsOdds = (nbaFinalsController.getOddsForPlatform('DraftKings').isNotEmpty);
+                            final hasBetMgmOdds = (nbaFinalsController.getOddsForPlatform('BetMGM').isNotEmpty);
+
+                            if (nbaFinalsController.isLoading.value &&
+                                !hasFanDuelOdds &&
+                                !hasDraftKingsOdds &&
+                                !hasBetMgmOdds) {
+                              return _buildLoadingState();
+                            }
+
+                            final cards = _buildNbaFinalsCards();
+
+                            if (cards.isEmpty) {
+                              if (!hasFanDuelOdds && !hasDraftKingsOdds && !hasBetMgmOdds && !nbaFinalsController.isLoading.value) {
+                                return _buildEmptyState(
+                                  message: 'No data available',
+                                  subtitle: 'Please check back later',
+                                  actionLabel: 'Retry',
+                                  onAction: () {
+                                    nbaFinalsController.fetchNbaFinalsOdds('FanDuel');
+                                    nbaFinalsController.fetchNbaFinalsOdds('DraftKings');
+                                    nbaFinalsController.fetchNbaFinalsOdds('BetMGM');
+                                  },
+                                );
+                              }
+                              return _buildEmptyState(
+                                message: 'No upcoming events',
+                                subtitle: 'Check back later for new events',
+                              );
+                            }
+
+                            return ListView.builder(
+                              controller: _scrollController,
+                              padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 8.h),
+                              itemCount: cards.length,
+                              itemBuilder: (context, index) {
+                                if (index < cards.length) {
+                                  return cards[index];
+                                } else {
+                                  if (nbaFinalsController.isRefreshing.value) {
+                                    return Padding(
+                                      padding: EdgeInsets.all(16.h),
+                                      child: Center(child: CircularProgressIndicator()),
+                                    );
+                                  }
+                                  return SizedBox.shrink();
+                                }
+                              },
+                            );
+                          }
+
+                          // For Game Lines categories (NFL, NBA Odds, MLB)
+                          final isNfl = currentCategory == 'NFL';
+                          final isMlb = currentCategory == 'MLB';
+
+                          final events = isNfl 
                               ? sportsController.nflEvents 
-                              : sportsController.mlbEvents;
-                          final tabTitle = isNflSelected ? 'NFL Odds 2026' : 'MLB Odds 2026';
+                              : (isMlb ? sportsController.mlbEvents : sportsController.sportsbookEvents);
+                          final tabTitle = isNfl 
+                              ? 'NFL Odds 2026' 
+                              : (isMlb ? 'MLB Odds 2026' : 'NBA Championship Odds 2026');
 
                           // Build cards once and reuse
                           final cards = _buildSportsbookCards(
@@ -262,7 +356,7 @@ return GetBuilder<NbaFinalsOddsController>(
                                   SizedBox(height: 24.h),
                                   Text(
                                     'Loading events...',
-                                    style: AppTextStyles.bodyLarge?.copyWith(
+                                    style: AppTextStyles.bodyLarge.copyWith(
                                       color: AppColors.gray600,
                                       fontSize: 16.sp,
                                     ),
@@ -270,7 +364,7 @@ return GetBuilder<NbaFinalsOddsController>(
                                   SizedBox(height: 8.h),
                                   Text(
                                     'Please wait',
-                                    style: AppTextStyles.bodyMedium?.copyWith(
+                                    style: AppTextStyles.bodyMedium.copyWith(
                                       color: AppColors.gray500,
                                       fontSize: 14.sp,
                                     ),
@@ -353,7 +447,7 @@ return GetBuilder<NbaFinalsOddsController>(
                 child: Center(
                   child: Text(
                     platformTabs[index],
-                    style: AppTextStyles.bodyMedium?.copyWith(
+                    style: AppTextStyles.bodyMedium.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                       fontSize: 12.sp,
@@ -388,6 +482,32 @@ return GetBuilder<NbaFinalsOddsController>(
                       selectedCategoryIndex = index;
                       controller.selectCategory(categoryTabs[index]);
                     });
+                    final cat = categoryTabs[index];
+                    if (cat == 'NBA Finals') {
+                      final hasOdds = nbaFinalsController.getOddsForPlatform('FanDuel').isNotEmpty;
+                      if (!hasOdds && !nbaFinalsController.isLoading.value) {
+                        nbaFinalsController.fetchNbaFinalsOddsWithCache();
+                      } else {
+                        // Check if AI predictions are missing for any platform
+                        for (final p in ['FanDuel', 'DraftKings', 'BetMGM']) {
+                          if (!nbaFinalsController.hasAiPredictions(p) && !nbaFinalsController.isAiLoading.value) {
+                            nbaFinalsController.fetchAiPredictionsForAllTeams(p);
+                          }
+                        }
+                      }
+                    } else if (cat == 'NBA Odds' || cat == 'NBA') {
+                      if (sportsController.sportsbookEvents.isEmpty && !sportsController.isLoading.value) {
+                        sportsController.fetchSportsbookEvents();
+                      }
+                    } else if (cat == 'NFL') {
+                      if (sportsController.nflEvents.isEmpty && !sportsController.isLoading.value) {
+                        sportsController.fetchNflEvents();
+                      }
+                    } else if (cat == 'MLB') {
+                      if (sportsController.mlbEvents.isEmpty && !sportsController.isLoading.value) {
+                        sportsController.fetchMlbEvents();
+                      }
+                    }
                   },
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -396,7 +516,7 @@ return GetBuilder<NbaFinalsOddsController>(
                         padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
                         child: Text(
                           categoryTabs[index],
-                          style: AppTextStyles.bodyMedium?.copyWith(
+                          style: AppTextStyles.bodyMedium.copyWith(
                             color: isSelected ? Colors.black : AppColors.gray600,
                             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                             fontSize: 14.sp,
@@ -432,7 +552,6 @@ return GetBuilder<NbaFinalsOddsController>(
 
       final featuredEvent = events.first;
       final isFanduel = featuredEvent['marketPlace'] == 'FanDuel';
-      final bgColor = isFanduel ? fanduelBgColor : draftkingsBgColor;
 
       return Container(
         width: double.infinity,
@@ -455,7 +574,7 @@ return GetBuilder<NbaFinalsOddsController>(
                 children: [
                   Text(
                     featuredEvent['title'] ?? 'Featured Event',
-                    style: AppTextStyles.bodyLarge?.copyWith(
+                    style: AppTextStyles.bodyLarge.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 14.sp,
@@ -466,7 +585,7 @@ return GetBuilder<NbaFinalsOddsController>(
                   SizedBox(height: 4.h),
                   Text(
                     featuredEvent['subtitle'] ?? '',
-                    style: AppTextStyles.bodyMedium?.copyWith(
+                    style: AppTextStyles.bodyMedium.copyWith(
                       color: Colors.white.withAlpha(200),
                       fontWeight: FontWeight.w400,
                       fontSize: 12.sp,
@@ -478,7 +597,7 @@ return GetBuilder<NbaFinalsOddsController>(
                 children: [
                   Text(
                     formatPrettyDate(featuredEvent['endDate'] ?? ''),
-                    style: AppTextStyles.bodySmall?.copyWith(
+                    style: AppTextStyles.bodySmall.copyWith(
                       color: Colors.white.withAlpha(200),
                       fontWeight: FontWeight.w500,
                       fontSize: 12.sp,
@@ -493,7 +612,7 @@ return GetBuilder<NbaFinalsOddsController>(
                     ),
                     child: Text(
                       isFanduel ? 'FanDuel' : 'DraftKings',
-                      style: AppTextStyles.bodySmall?.copyWith(
+                      style: AppTextStyles.bodySmall.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
                         fontSize: 10.sp,
@@ -514,6 +633,16 @@ return GetBuilder<NbaFinalsOddsController>(
     // Get first bookmark for display
     final bookmark = event.bookmark.first;
     final marketPlace = bookmark.marketTitle;
+
+    // Determine sport type for title and icon
+    final isNfl = sportsController.nflEvents.any((e) => e.eventId == event.eventId);
+    final isMlb = sportsController.mlbEvents.any((e) => e.eventId == event.eventId);
+    final eventSportTitle = isNfl
+        ? 'NFL Odds 2026'
+        : (isMlb ? 'MLB Odds 2026' : 'NBA Championship Odds 2026');
+    final iconAsset = isNfl
+        ? 'assets/images/nfl.png'
+        : (isMlb ? 'assets/images/mlb.png' : 'assets/images/NBA.png');
 
     // Get moneyline and favorite team using robust helpers
     final favoriteTeam = _getFavoriteTeamForBookmark(event, bookmark);
@@ -555,7 +684,7 @@ return GetBuilder<NbaFinalsOddsController>(
         final underTotal = totalsMarket.outcome.under?.american ?? '-';
 
         Get.to(() => SportsCardDetailsScreen(
-          title: 'NBA Championship Odds 2026',
+          title: eventSportTitle,
           subtitle: '${event.awayTeam} vs ${event.homeTeam}',
           date: formatPrettyDate(event.date),
           marketPercentage: _formatMoneyline(moneylineOdds),
@@ -576,7 +705,7 @@ return GetBuilder<NbaFinalsOddsController>(
         ));
       },
       child: _buildSportsbookOnlyCard(
-        title: 'NBA Championship Odds 2026',
+        title: eventSportTitle,
         subtitle: '${event.awayTeam} vs ${event.homeTeam}',
         date: formatPrettyDate(event.date),
         marketPercentage: _formatMoneyline(moneylineOdds),
@@ -588,7 +717,7 @@ return GetBuilder<NbaFinalsOddsController>(
             : (isBetMgm ? AppColors.betmgmColor : AppColors.draftkingsColor),
         platformTagBorderColor: Colors.black,
         platform: marketPlace,
-        iconAsset: 'assets/images/mlb.png', // Only MLB shown, use MLB icon
+        iconAsset: iconAsset,
         isSaved: isSaved,
         eventId: event.eventId,
         bookmark: null,
@@ -613,7 +742,7 @@ return GetBuilder<NbaFinalsOddsController>(
           SizedBox(height: 24.h),
           Text(
             'Loading events...',
-            style: AppTextStyles.bodyLarge?.copyWith(
+            style: AppTextStyles.bodyLarge.copyWith(
               color: AppColors.gray600,
               fontSize: 16.sp,
             ),
@@ -621,7 +750,7 @@ return GetBuilder<NbaFinalsOddsController>(
           SizedBox(height: 8.h),
           Text(
             'Please wait',
-            style: AppTextStyles.bodyMedium?.copyWith(
+            style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.gray500,
               fontSize: 14.sp,
             ),
@@ -646,7 +775,7 @@ return GetBuilder<NbaFinalsOddsController>(
           children: [
             Text(
               'No Events Found',
-              style: AppTextStyles.bodyLarge?.copyWith(
+              style: AppTextStyles.bodyLarge.copyWith(
                 color: AppColors.gray400,
                 fontWeight: FontWeight.w700,
                 fontSize: 20.sp,
@@ -656,7 +785,7 @@ return GetBuilder<NbaFinalsOddsController>(
             SizedBox(height: 32.h),
             Text(
               message,
-              style: AppTextStyles.bodyLarge?.copyWith(
+              style: AppTextStyles.bodyLarge.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w600,
                 fontSize: 18.sp,
@@ -667,7 +796,7 @@ return GetBuilder<NbaFinalsOddsController>(
               SizedBox(height: 8.h),
               Text(
                 subtitle,
-                style: AppTextStyles.bodyMedium?.copyWith(
+                style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.gray600,
                   fontSize: 14.sp,
                 ),
@@ -686,7 +815,7 @@ return GetBuilder<NbaFinalsOddsController>(
                   ),
                   child: Text(
                     actionLabel,
-                    style: AppTextStyles.bodyMedium?.copyWith(
+                    style: AppTextStyles.bodyMedium.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                       fontSize: 14.sp,
@@ -705,10 +834,21 @@ return GetBuilder<NbaFinalsOddsController>(
   List<Map<String, dynamic>> _getCurrentEvents() {
     final platform = controller.selectedPlatform.value;
     print('=== _getCurrentEvents: platform=$platform, category=$selectedCategoryIndex ===');
-    
-    final isNflSelected = selectedCategoryIndex == 0;
-    final sportsbookEvents = isNflSelected ? sportsController.nflEvents : sportsController.mlbEvents;
-    final defaultTitle = isNflSelected ? 'NFL Odds 2026' : 'MLB Odds 2026';
+
+    final currentCategory = categoryTabs[selectedCategoryIndex];
+    if (currentCategory == 'NBA Finals') {
+      return _getCurrentNbaFinalsEvents();
+    }
+
+    final isNfl = currentCategory == 'NFL';
+    final isMlb = currentCategory == 'MLB';
+
+    final sportsbookEvents = isNfl
+        ? sportsController.nflEvents
+        : (isMlb ? sportsController.mlbEvents : sportsController.sportsbookEvents);
+    final defaultTitle = isNfl
+        ? 'NFL Odds 2026'
+        : (isMlb ? 'MLB Odds 2026' : 'NBA Championship Odds 2026');
 
     if (platform == 1) {
       // Index 1 = DraftKings
@@ -889,29 +1029,14 @@ return GetBuilder<NbaFinalsOddsController>(
     }
   }
 
-  /// Get sportsbook events based on platform selection
-  List<dynamic> _getCurrentSportsbookEvents() {
-    final platform = sportsController.selectedPlatform.value;
-    final events = sportsController.sportsbookEvents;
-    
-    if (platform == 0) {
-      // All platforms - return all events with all bookmarks
-      return events;
-    } else {
-      // Filter by specific platform
-      final platformName = platform == 1 ? 'DraftKings' : platform == 2 ? 'FanDuel' : 'BetMGM';
-      return events;
-    }
-  }
-
   /// Build NBA Finals cards
   List<Widget> _buildNbaFinalsCards() {
     final platform = controller.selectedPlatform.value;
     
     // Read directly from controller to get latest AI predictions
-    final fanduelTeam = nbaFinalsController?.getLowestOddsTeam('FanDuel');
-    final draftkingsTeam = nbaFinalsController?.getLowestOddsTeam('DraftKings');
-    final betmgmTeam = nbaFinalsController?.getLowestOddsTeam('BetMGM');
+    final fanduelTeam = nbaFinalsController.getLowestOddsTeam('FanDuel');
+    final draftkingsTeam = nbaFinalsController.getLowestOddsTeam('DraftKings');
+    final betmgmTeam = nbaFinalsController.getLowestOddsTeam('BetMGM');
 
     final List<Widget> cards = [];
 
@@ -921,8 +1046,9 @@ return GetBuilder<NbaFinalsOddsController>(
     if (platform == 0 || platform == 2) {
       // FanDuel card
       if (fanduelTeam != null) {
-        final aiPrediction = fanduelTeam.aiPrediction;
-        final isLoadingAi = aiPrediction == null;
+        final aiPrediction = fanduelTeam.aiPrediction ?? nbaFinalsController.getAiPrediction('FanDuel', fanduelTeam.teamName);
+        final isAiLoading = nbaFinalsController.isLoading.value || nbaFinalsController.isAiLoading.value;
+        final isLoadingAi = aiPrediction == null && isAiLoading;
 
         cards.add(
           Padding(
@@ -933,7 +1059,7 @@ return GetBuilder<NbaFinalsOddsController>(
               subtitle: '',
               date: formatPrettyDate(fanduelTeam.date),
               marketPercentage: fanduelTeam.price,
-              aiPercentage: isLoadingAi ? null : aiPrediction,
+              aiPercentage: isLoadingAi ? null : (aiPrediction ?? 'N/A'),
               team: fanduelTeam.teamName,
               bgColor: fanduelBgColor,
               borderColor: fanduelBgColor,
@@ -957,8 +1083,9 @@ return GetBuilder<NbaFinalsOddsController>(
     if (platform == 0 || platform == 1) {
       // DraftKings card
       if (draftkingsTeam != null) {
-        final aiPrediction = draftkingsTeam.aiPrediction;
-        final isLoadingAi = aiPrediction == null;
+        final aiPrediction = draftkingsTeam.aiPrediction ?? nbaFinalsController.getAiPrediction('DraftKings', draftkingsTeam.teamName);
+        final isAiLoading = nbaFinalsController.isLoading.value || nbaFinalsController.isAiLoading.value;
+        final isLoadingAi = aiPrediction == null && isAiLoading;
 
         cards.add(
           Padding(
@@ -969,7 +1096,7 @@ return GetBuilder<NbaFinalsOddsController>(
               subtitle: '',
               date: formatPrettyDate(draftkingsTeam.date),
               marketPercentage: draftkingsTeam.price,
-              aiPercentage: isLoadingAi ? null : aiPrediction,
+              aiPercentage: isLoadingAi ? null : (aiPrediction ?? 'N/A'),
               team: draftkingsTeam.teamName,
               bgColor: draftkingsBgColor,
               borderColor: draftkingsBgColor,
@@ -993,8 +1120,9 @@ return GetBuilder<NbaFinalsOddsController>(
     if (platform == 0 || platform == 3) {
       // BetMGM card
       if (betmgmTeam != null) {
-        final aiPrediction = betmgmTeam.aiPrediction;
-        final isLoadingAi = aiPrediction == null;
+        final aiPrediction = betmgmTeam.aiPrediction ?? nbaFinalsController.getAiPrediction('BetMGM', betmgmTeam.teamName);
+        final isAiLoading = nbaFinalsController.isLoading.value || nbaFinalsController.isAiLoading.value;
+        final isLoadingAi = aiPrediction == null && isAiLoading;
 
         cards.add(
           Padding(
@@ -1005,7 +1133,7 @@ return GetBuilder<NbaFinalsOddsController>(
               subtitle: '',
               date: formatPrettyDate(betmgmTeam.date),
               marketPercentage: betmgmTeam.price,
-              aiPercentage: isLoadingAi ? null : aiPrediction,
+              aiPercentage: isLoadingAi ? null : (aiPrediction ?? 'N/A'),
               team: betmgmTeam.teamName,
               bgColor: betmgmBgColor,
               borderColor: betmgmBgColor,
@@ -1077,7 +1205,7 @@ return GetBuilder<NbaFinalsOddsController>(
         final totalsMarket = bookmark.market.firstWhere((m) => m.key == 'totals', orElse: () => bookmark.market.first);
 
         // Custom onTap for navigating to details screen
-        final customOnTap = () {
+        void customOnTap() {
           // Get moneyline odds
           final awayMoneyline = h2hMarket.outcome.awayTeam?.american ?? '-';
           final homeMoneyline = h2hMarket.outcome.homeTeam?.american ?? '-';
@@ -1110,7 +1238,7 @@ return GetBuilder<NbaFinalsOddsController>(
             totalOver: overTotal,
             totalUnder: underTotal,
           ));
-        };
+        }
 
         // Check if event is already saved
         final isSaved = sportsController.isEventSaved(event.eventId, marketPlace);
@@ -1142,7 +1270,7 @@ return GetBuilder<NbaFinalsOddsController>(
                 platform: marketPlace,
                 iconAsset: title.toUpperCase().contains('NFL') 
                     ? 'assets/images/nfl.png' 
-                    : 'assets/images/mlb.png',
+                    : (title.toUpperCase().contains('MLB') ? 'assets/images/mlb.png' : 'assets/images/NBA.png'),
                 isSaved: isSaved,
                 eventId: event.eventId,
                 bookmark: bookmarkData,
@@ -1203,11 +1331,11 @@ return GetBuilder<NbaFinalsOddsController>(
                       children: [
                         Text(title,
                             style: AppTextStyles.bodyLarge
-                                ?.copyWith(fontWeight: FontWeight.w700)),
+                                .copyWith(fontWeight: FontWeight.w700)),
                         if (subtitle.isNotEmpty) ...[
                           SizedBox(height: 4.h),
                           Text(subtitle,
-                              style: AppTextStyles.bodyMedium?.copyWith(
+                              style: AppTextStyles.bodyMedium.copyWith(
                                 color: const Color(0xff848484),
                                 fontWeight: FontWeight.w400,
                                 fontSize: 14.sp,
@@ -1259,7 +1387,7 @@ return GetBuilder<NbaFinalsOddsController>(
                           'Saved',
                           'Event saved to your list',
                           snackPosition: SnackPosition.BOTTOM,
-                          backgroundColor: AppColors.primary.withOpacity(0.9),
+                          backgroundColor: AppColors.primary.withValues(alpha: 0.9),
                           colorText: Colors.white,
                         );
 
@@ -1271,7 +1399,7 @@ return GetBuilder<NbaFinalsOddsController>(
                           'Error',
                           'Failed to save event',
                           snackPosition: SnackPosition.BOTTOM,
-                          backgroundColor: Colors.red.withOpacity(0.9),
+                          backgroundColor: Colors.red.withValues(alpha: 0.9),
                           colorText: Colors.white,
                         );
                       }
@@ -1300,7 +1428,7 @@ return GetBuilder<NbaFinalsOddsController>(
                       border: Border.all(color: platformTagBorderColor, width: 1.w),
                     ),
                     child: Text(platform,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                             color: Colors.white, fontWeight: FontWeight.w600)),
                   ),
                   SizedBox(width: 12.w),
@@ -1308,7 +1436,7 @@ return GetBuilder<NbaFinalsOddsController>(
                     child: Text(date,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall?.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                             fontWeight: FontWeight.w400,
                             fontSize: 12.sp,
                             color: const Color(0xff848484))),
@@ -1449,7 +1577,7 @@ class SportsEventsController extends GetxController {
 
     if (platform == 0 || platform == 2) {
       // Index 2 = Fanduel
-      if (category == 'NBA Odds') {
+      if (category == 'NBA Odds' || category == 'NBA') {
         _loadFanduelNbaOdds();
       } else {
         _loadFanduelNbaFinals();
@@ -1457,7 +1585,7 @@ class SportsEventsController extends GetxController {
     }
     if (platform == 0 || platform == 1) {
       // Index 1 = Draftkings
-      if (category == 'NBA Odds') {
+      if (category == 'NBA Odds' || category == 'NBA') {
         _loadDraftkingsNbaOdds();
       } else {
         _loadDraftkingsNbaFinals();
@@ -1465,7 +1593,7 @@ class SportsEventsController extends GetxController {
     }
     if (platform == 0 || platform == 3) {
       // Index 3 = BetMGM
-      if (category == 'NBA Odds') {
+      if (category == 'NBA Odds' || category == 'NBA') {
         _loadBetMgmNbaOdds();
       } else {
         _loadBetMgmNbaFinals();
@@ -1507,9 +1635,10 @@ class SportsEventsController extends GetxController {
     final lowestTeam = nbaFinalsController?.getLowestOddsTeam('FanDuel');
 
     if (lowestTeam != null) {
-      // Get AI prediction from the updated odds in controller
-      final aiPrediction = lowestTeam.aiPrediction;
-      final isLoadingAi = aiPrediction == null;
+      final aiPrediction = lowestTeam.aiPrediction ?? nbaFinalsController?.getAiPrediction('FanDuel', lowestTeam.teamName);
+      final isAiLoading = (nbaFinalsController?.isLoading.value ?? false) ||
+                          (nbaFinalsController?.isAiLoading.value ?? false);
+      final isLoadingAi = aiPrediction == null && isAiLoading;
       
       print('=== _loadFanduelNbaFinals: team=${lowestTeam.teamName}, aiPrediction=$aiPrediction, isLoadingAi=$isLoadingAi ===');
 
@@ -1520,7 +1649,7 @@ class SportsEventsController extends GetxController {
           'subtitle': '',
           'endDate': lowestTeam.date,
           'marketPercentage': lowestTeam.price,
-          'aiPercentage': isLoadingAi ? null : aiPrediction,
+          'aiPercentage': isLoadingAi ? null : (aiPrediction ?? 'N/A'),
           'team': lowestTeam.teamName,
           'marketPlace': 'FanDuel',
           'is_nba_finals': true,
@@ -1562,9 +1691,10 @@ class SportsEventsController extends GetxController {
     final lowestTeam = nbaFinalsController?.getLowestOddsTeam('DraftKings');
 
     if (lowestTeam != null) {
-      // Get AI prediction from the updated odds in controller
-      final aiPrediction = lowestTeam.aiPrediction;
-      final isLoadingAi = aiPrediction == null;
+      final aiPrediction = lowestTeam.aiPrediction ?? nbaFinalsController?.getAiPrediction('DraftKings', lowestTeam.teamName);
+      final isAiLoading = (nbaFinalsController?.isLoading.value ?? false) ||
+                          (nbaFinalsController?.isAiLoading.value ?? false);
+      final isLoadingAi = aiPrediction == null && isAiLoading;
 
       _draftkingsEvents.assignAll([
         {
@@ -1573,7 +1703,7 @@ class SportsEventsController extends GetxController {
           'subtitle': '',
           'endDate': lowestTeam.date,
           'marketPercentage': lowestTeam.price,
-          'aiPercentage': isLoadingAi ? null : aiPrediction,
+          'aiPercentage': isLoadingAi ? null : (aiPrediction ?? 'N/A'),
           'team': lowestTeam.teamName,
           'marketPlace': 'DraftKings',
           'is_nba_finals': true,
@@ -1616,9 +1746,10 @@ class SportsEventsController extends GetxController {
     print('=== _loadBetMgmNbaFinals: lowestTeam = ${lowestTeam?.teamName ?? "null"} ===');
 
     if (lowestTeam != null) {
-      // Get AI prediction from the updated odds in controller
-      final aiPrediction = lowestTeam.aiPrediction;
-      final isLoadingAi = aiPrediction == null;
+      final aiPrediction = lowestTeam.aiPrediction ?? nbaFinalsController?.getAiPrediction('BetMGM', lowestTeam.teamName);
+      final isAiLoading = (nbaFinalsController?.isLoading.value ?? false) ||
+                          (nbaFinalsController?.isAiLoading.value ?? false);
+      final isLoadingAi = aiPrediction == null && isAiLoading;
 
       _betmgmEvents.assignAll([
         {
@@ -1627,7 +1758,7 @@ class SportsEventsController extends GetxController {
           'subtitle': '',
           'endDate': lowestTeam.date,
           'marketPercentage': lowestTeam.price,
-          'aiPercentage': isLoadingAi ? null : aiPrediction,
+          'aiPercentage': isLoadingAi ? null : (aiPrediction ?? 'N/A'),
           'team': lowestTeam.teamName,
           'marketPlace': 'BetMGM',
           'is_nba_finals': true,

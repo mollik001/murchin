@@ -11,7 +11,7 @@ import 'package:murcin/features/profile/screens/profile_screen.dart';
 import 'package:murcin/features/sports/saved/screens/sports_saved_screen.dart';
 
 class SportsNavbarScreen extends StatelessWidget {
-  SportsNavbarScreen({super.key});
+  const SportsNavbarScreen({super.key});
 
   List<Widget> get pages {
     if (PlatformHelper.isBookmarkEnabled && PlatformHelper.isProfileEnabled) {
@@ -115,7 +115,7 @@ class SportsNavbarScreen extends StatelessWidget {
         color: AppColors.primary,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),

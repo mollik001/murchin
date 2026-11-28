@@ -1,10 +1,8 @@
 // lib/features/profile/screens/terms_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:murcin/const/theme/app_color.dart';
 import 'package:murcin/const/theme/app_theme.dart';
-import 'package:murcin/const/widgets/custom_appbar.dart';
 import 'package:murcin/const/widgets/custom_appbar_2.dart';
 
 class TermsPrivacyScreen extends StatelessWidget {
@@ -30,7 +28,7 @@ class TermsPrivacyScreen extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Privacy Policy',
-                  style: AppTextStyles.headlineMedium?.copyWith(
+                  style: AppTextStyles.headlineMedium.copyWith(
                     color: Colors.black,
                     fontWeight: FontWeight.w700,
                     fontSize: 24.sp,
@@ -43,7 +41,7 @@ class TermsPrivacyScreen extends StatelessWidget {
               // Last Updated Date
               Text(
                 'Last Updated: 24 March 2026',
-                style: AppTextStyles.bodyMedium?.copyWith(
+                style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.gray600,
                   fontWeight: FontWeight.w500,
                   fontSize: 14.sp,
@@ -274,7 +272,7 @@ class TermsPrivacyScreen extends StatelessWidget {
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: AppTextStyles.headlineSmall?.copyWith(
+      style: AppTextStyles.headlineSmall.copyWith(
         color: Colors.black,
         fontWeight: FontWeight.w700,
         fontSize: 18.sp,
@@ -285,7 +283,7 @@ class TermsPrivacyScreen extends StatelessWidget {
   Widget _buildContentText(String content) {
     return Text(
       content,
-      style: AppTextStyles.bodyMedium?.copyWith(
+      style: AppTextStyles.bodyMedium.copyWith(
         color: Colors.black,
         fontWeight: FontWeight.w400,
         fontSize: 14.sp,
@@ -302,7 +300,7 @@ class TermsPrivacyScreen extends StatelessWidget {
         children: [
           Text(
             '• ',
-            style: AppTextStyles.bodyMedium?.copyWith(
+            style: AppTextStyles.bodyMedium.copyWith(
               color: Colors.black,
               fontWeight: FontWeight.w400,
               fontSize: 14.sp,
@@ -312,7 +310,7 @@ class TermsPrivacyScreen extends StatelessWidget {
           Expanded(
             child: Text(
               content,
-              style: AppTextStyles.bodyMedium?.copyWith(
+              style: AppTextStyles.bodyMedium.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w400,
                 fontSize: 14.sp,
@@ -328,7 +326,7 @@ class TermsPrivacyScreen extends StatelessWidget {
   Widget _buildContactEmail(String email) {
     return RichText(
       text: TextSpan(
-        style: AppTextStyles.bodyMedium?.copyWith(
+        style: AppTextStyles.bodyMedium.copyWith(
           color: Colors.black,
           fontWeight: FontWeight.w400,
           fontSize: 14.sp,

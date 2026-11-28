@@ -119,41 +119,7 @@ class _EventScreenState extends State<EventScreen> {
     });
   }
 
-  Map<String, dynamic> _buildFilteredOptions(Map<String, dynamic> e) {
-    List<String> filteredOptions = [];
-    List<double> filteredMarketProbs = [];
-    List<int> originalIndices = [];
 
-    final optionTitles = e['optionTitles'] as List<dynamic>? ?? [];
-    final marketProbs = e['marketProbs'] as List<dynamic>? ?? [];
-
-    for (int j = 0; j < optionTitles.length && j < marketProbs.length; j++) {
-      final marketProb = marketProbs[j] is double ? marketProbs[j] as double : double.tryParse(marketProbs[j].toString()) ?? 0;
-      if (marketProb <= 0) continue;
-      filteredOptions.add(optionTitles[j].toString());
-      filteredMarketProbs.add(marketProb);
-      originalIndices.add(j);
-    }
-
-    String highestMarketTeam = e['team'] ?? '';
-    int highestMarketIndex = filteredOptions.indexOf(highestMarketTeam);
-
-    if (highestMarketIndex != -1 && highestMarketIndex != 0) {
-      final topOption = filteredOptions.removeAt(highestMarketIndex);
-      final topProb = filteredMarketProbs.removeAt(highestMarketIndex);
-      final topIndex = originalIndices.removeAt(highestMarketIndex);
-
-      filteredOptions.insert(0, topOption);
-      filteredMarketProbs.insert(0, topProb);
-      originalIndices.insert(0, topIndex);
-    }
-
-    return {
-      "options": filteredOptions,
-      "marketProbs": filteredMarketProbs,
-      "originalIndices": originalIndices,
-    };
-  }
 
   List<String> get categories => controller.categories;
 
@@ -237,7 +203,7 @@ class _EventScreenState extends State<EventScreen> {
                           SizedBox(height: 32.h),
                           Text(
                             'No search results found',
-                            style: AppTextStyles.bodyLarge?.copyWith(
+                            style: AppTextStyles.bodyLarge.copyWith(
                               color: Colors.black,
                               fontWeight: FontWeight.w600,
                               fontSize: 18.sp,
@@ -247,7 +213,7 @@ class _EventScreenState extends State<EventScreen> {
                           SizedBox(height: 8.h),
                           Text(
                             'Try a different search term',
-                            style: AppTextStyles.bodyMedium?.copyWith(
+                            style: AppTextStyles.bodyMedium.copyWith(
                               color: AppColors.gray600,
                               fontSize: 14.sp,
                             ),
@@ -265,7 +231,7 @@ class _EventScreenState extends State<EventScreen> {
                               ),
                               child: Text(
                                 'Clear Search',
-                                style: AppTextStyles.bodyMedium?.copyWith(
+                                style: AppTextStyles.bodyMedium.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14.sp,
@@ -309,7 +275,7 @@ class _EventScreenState extends State<EventScreen> {
                       SizedBox(height: 24.h),
                       Text(
                         'Loading events...',
-                        style: AppTextStyles.bodyLarge?.copyWith(
+                        style: AppTextStyles.bodyLarge.copyWith(
                           color: AppColors.gray600,
                           fontSize: 16.sp,
                         ),
@@ -317,7 +283,7 @@ class _EventScreenState extends State<EventScreen> {
                       SizedBox(height: 8.h),
                       Text(
                         'Please wait',
-                        style: AppTextStyles.bodyMedium?.copyWith(
+                        style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.gray500,
                           fontSize: 14.sp,
                         ),
@@ -394,7 +360,7 @@ class _EventScreenState extends State<EventScreen> {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: AppColors.gray300 ?? Colors.grey[300]!,
+            color: AppColors.gray300,
             width: 1.w,
           ),
         ),
@@ -415,7 +381,7 @@ class _EventScreenState extends State<EventScreen> {
             SizedBox(height: 12.h),
             Text(
               event['title'] ?? '',
-              style: AppTextStyles.bodyLarge?.copyWith(
+              style: AppTextStyles.bodyLarge.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w600,
                 fontSize: 16.sp,
@@ -424,7 +390,7 @@ class _EventScreenState extends State<EventScreen> {
             SizedBox(height: 8.h),
             Text(
               'Top pick : ${event['team'] ?? 'N/A'}',
-              style: AppTextStyles.bodySmall?.copyWith(
+              style: AppTextStyles.bodySmall.copyWith(
                 color: const Color(0xffDC732D),
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
@@ -436,7 +402,7 @@ class _EventScreenState extends State<EventScreen> {
               children: [
                 Text(
                   'Market : ${event['marketPercentage'] ?? '0%'}',
-                  style: AppTextStyles.bodySmall?.copyWith(
+                  style: AppTextStyles.bodySmall.copyWith(
                     color: Colors.black,
                     fontWeight: FontWeight.w600,
                     fontSize: 12.sp,
@@ -480,7 +446,7 @@ class _EventScreenState extends State<EventScreen> {
             child: Center(
               child: Text(
                 text,
-                style: AppTextStyles.bodyMedium?.copyWith(
+                style: AppTextStyles.bodyMedium.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
                 ),
@@ -514,7 +480,7 @@ class _EventScreenState extends State<EventScreen> {
                       padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 4.w),
                       child: Text(
                         category,
-                        style: AppTextStyles.bodyMedium?.copyWith(
+                        style: AppTextStyles.bodyMedium.copyWith(
                           color: isSelected ? Colors.black : AppColors.gray600,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                           fontSize: 14.sp,
@@ -554,7 +520,6 @@ class _EventScreenState extends State<EventScreen> {
       }
 
       final featuredEvent = events.first;
-      final isKalshi = featuredEvent['market_place'] == 'Kalshi';
 
       return GestureDetector(
         onTap: () => _navigateToDetail(featuredEvent),
@@ -576,7 +541,7 @@ class _EventScreenState extends State<EventScreen> {
               children: [
                 Text(
                   featuredEvent['title'] ?? 'Featured Event',
-                  style: AppTextStyles.bodyLarge?.copyWith(
+                  style: AppTextStyles.bodyLarge.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
                     fontSize: 14.sp,
@@ -588,8 +553,8 @@ class _EventScreenState extends State<EventScreen> {
                   children: [
                     Text(
                       formatPrettyDate(featuredEvent['endDate'] ?? ''),
-                      style: AppTextStyles.bodySmall?.copyWith(
-                        color: Colors.white.withOpacity(0.9),
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: Colors.white.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w500,
                         fontSize: 12.sp,
                       ),
@@ -598,7 +563,7 @@ class _EventScreenState extends State<EventScreen> {
                     Icon(
                       Icons.arrow_forward,
                       size: 16.w,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ],
                 ),
@@ -628,8 +593,8 @@ class _EventScreenState extends State<EventScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Shimmer.fromColors(
-              baseColor: Colors.white.withOpacity(0.3),
-              highlightColor: Colors.white.withOpacity(0.5),
+              baseColor: Colors.white.withValues(alpha: 0.3),
+              highlightColor: Colors.white.withValues(alpha: 0.5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -654,8 +619,8 @@ class _EventScreenState extends State<EventScreen> {
               ),
             ),
             Shimmer.fromColors(
-              baseColor: Colors.white.withOpacity(0.3),
-              highlightColor: Colors.white.withOpacity(0.5),
+              baseColor: Colors.white.withValues(alpha: 0.3),
+              highlightColor: Colors.white.withValues(alpha: 0.5),
               child: Row(
                 children: [
                   Container(
@@ -711,7 +676,7 @@ class _EventScreenState extends State<EventScreen> {
             SizedBox(height: 32.h),
             Text(
               'No events available',
-              style: AppTextStyles.bodyLarge?.copyWith(
+              style: AppTextStyles.bodyLarge.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w600,
                 fontSize: 18.sp,
@@ -721,7 +686,7 @@ class _EventScreenState extends State<EventScreen> {
             SizedBox(height: 8.h),
             Text(
               'No upcoming events found for\n$platformText in $category',
-              style: AppTextStyles.bodyMedium?.copyWith(
+              style: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.gray600,
                 fontSize: 14.sp,
               ),
@@ -776,7 +741,7 @@ class _EventScreenState extends State<EventScreen> {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: AppColors.gray300 ?? Colors.grey[300]!,
+            color: AppColors.gray300,
             width: 1.w,
           ),
         ),
@@ -797,7 +762,7 @@ class _EventScreenState extends State<EventScreen> {
             SizedBox(height: 12.h),
             Text(
               event['title'] ?? '',
-              style: AppTextStyles.bodyLarge?.copyWith(
+              style: AppTextStyles.bodyLarge.copyWith(
                 color: Colors.black,
                 fontWeight: FontWeight.w600,
                 fontSize: 16.sp,
@@ -806,7 +771,7 @@ class _EventScreenState extends State<EventScreen> {
             SizedBox(height: 8.h),
             Text(
               'Top pick : ${event['team'] ?? 'N/A'}',
-              style: AppTextStyles.bodySmall?.copyWith(
+              style: AppTextStyles.bodySmall.copyWith(
                 color: const Color(0xffDC732D),
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
@@ -818,7 +783,7 @@ class _EventScreenState extends State<EventScreen> {
               children: [
                 Text(
                   'Market : ${event['marketPercentage'] ?? '0%'}',
-                  style: AppTextStyles.bodySmall?.copyWith(
+                  style: AppTextStyles.bodySmall.copyWith(
                     color: Colors.black,
                     fontWeight: FontWeight.w600,
                     fontSize: 12.sp,
@@ -851,7 +816,7 @@ class _EventScreenState extends State<EventScreen> {
       ),
       child: Text(
         displayText,
-        style: AppTextStyles.bodySmall?.copyWith(
+        style: AppTextStyles.bodySmall.copyWith(
           color: Colors.white,
           fontWeight: FontWeight.w600,
         ),
@@ -864,7 +829,7 @@ class _EventScreenState extends State<EventScreen> {
       height: 24.h,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.1),
+        color: Colors.black.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10.r),
       ),
       child: Stack(
@@ -987,13 +952,11 @@ class EventsController extends GetxController {
   final isPolymarketLoading = false.obs;
   final isKalshiLoading = false.obs;
 
-  String? _polymarketNextPageUrl;
-  String? _kalshiNextPageUrl;
+
 
   static const String _polymarketCacheKey = 'events_polymarket_';
   static const String _kalshiCacheKey = 'events_kalshi_';
   static const String _cacheTimestampKey = 'events_cache_timestamp_';
-  static const Duration _cacheDuration = Duration(hours: 12);
 
   String _getCategoryKey(String category) {
     return category.toLowerCase().replaceAll(' & ', ' ').replaceAll(' ', '_');
@@ -1149,32 +1112,12 @@ class EventsController extends GetxController {
     }
   }
 
-  Future<List<Map<String, dynamic>>?> _getCachedEvents(String key) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString(key);
-      final timestampStr = prefs.getString('${_cacheTimestampKey}${key}');
-
-      if (cached == null || timestampStr == null) return null;
-
-      final timestamp = DateTime.parse(timestampStr);
-      final difference = DateTime.now().difference(timestamp);
-
-      if (difference > _cacheDuration) return null;
-
-      final List decoded = jsonDecode(cached);
-      return decoded.map((e) => Map<String, dynamic>.from(e)).toList();
-    } catch (e) {
-      return null;
-    }
-  }
-
   Future<void> _cacheEvents(String key, List<Map<String, dynamic>> events) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(key, jsonEncode(events));
       await prefs.setString(
-        '${_cacheTimestampKey}${key}',
+        '$_cacheTimestampKey$key',
         DateTime.now().toIso8601String(),
       );
     } catch (e) {
@@ -1334,7 +1277,7 @@ class EventsController extends GetxController {
             roundedPercentage += 1;
           }
 
-          final marketPercentage = '${roundedPercentage}%';
+          final marketPercentage = '$roundedPercentage%';
 
           tempEvents.add({
             'event_id': event['event_id'],
@@ -1514,7 +1457,7 @@ class EventsController extends GetxController {
             roundedPercentage += 1;
           }
 
-          final marketPercentage = '${roundedPercentage}%';
+          final marketPercentage = '$roundedPercentage%';
 
           tempEvents.add({
             'event_id': event['event_ticker'],
@@ -1557,38 +1500,7 @@ class EventsController extends GetxController {
     }
   }
 
-  Map<String, dynamic> _buildFilteredOptions(Map<String, dynamic> e) {
-    List<String> filteredOptions = [];
-    List<double> filteredMarketProbs = [];
-    List<int> originalIndices = [];
 
-    for (int j = 0; j < e['optionTitles'].length; j++) {
-      final marketProb = e['marketProbs'][j] as double;
-      if (marketProb <= 0) continue;
-      filteredOptions.add(e['optionTitles'][j]);
-      filteredMarketProbs.add(marketProb);
-      originalIndices.add(j);
-    }
-
-    String highestMarketTeam = e['team'];
-    int highestMarketIndex = filteredOptions.indexOf(highestMarketTeam);
-
-    if (highestMarketIndex != -1 && highestMarketIndex != 0) {
-      final topOption = filteredOptions.removeAt(highestMarketIndex);
-      final topProb = filteredMarketProbs.removeAt(highestMarketIndex);
-      final topIndex = originalIndices.removeAt(highestMarketIndex);
-
-      filteredOptions.insert(0, topOption);
-      filteredMarketProbs.insert(0, topProb);
-      originalIndices.insert(0, topIndex);
-    }
-
-    return {
-      "options": filteredOptions,
-      "marketProbs": filteredMarketProbs,
-      "originalIndices": originalIndices,
-    };
-  }
 
   Future<void> refreshEvents() async {
     _loadEventsForCurrentSelection();
@@ -1665,7 +1577,7 @@ class EventsController extends GetxController {
               'imageUrl': event['image_url'] ?? '',
               'endDate': event['end_date'] ?? '',
               'team': highestTeam,
-              'marketPercentage': '${roundedPercentage}%',
+              'marketPercentage': '$roundedPercentage%',
               'aiPercentage': null,
               'aiExplanation': '',
               'optionTitles': optionTitles,
@@ -1678,7 +1590,7 @@ class EventsController extends GetxController {
           _events.addAll(tempEvents);
           setPolymarketNextPageUrl(selectedCategory.value, data['next']);
 
-          final cachedKey = '${_polymarketCacheKey}${selectedCategory.value.toLowerCase()}';
+          final cachedKey = '$_polymarketCacheKey${selectedCategory.value.toLowerCase()}';
           await _cacheEvents(cachedKey, _events);
         }
       } catch (e) {
@@ -1764,7 +1676,7 @@ class EventsController extends GetxController {
               'imageUrl': event['img_url'] ?? '',
               'endDate': event['end_date'] ?? '',
               'team': highestTeam,
-              'marketPercentage': '${roundedPercentage}%',
+              'marketPercentage': '$roundedPercentage%',
               'aiPercentage': null,
               'aiExplanation': '',
               'optionTitles': optionTitles,
@@ -1777,7 +1689,7 @@ class EventsController extends GetxController {
           _kalshiEvents.addAll(tempEvents);
           setKalshiNextPageUrl(selectedCategory.value, data['next']);
 
-          final cachedKey = '${_kalshiCacheKey}${selectedCategory.value.toLowerCase()}';
+          final cachedKey = '$_kalshiCacheKey${selectedCategory.value.toLowerCase()}';
           await _cacheEvents(cachedKey, _kalshiEvents);
         }
       } catch (e) {

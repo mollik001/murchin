@@ -39,7 +39,7 @@ class SelectionScreen extends StatelessWidget {
                   children: [
                     Text(
                       'Pickfair AI mitigates',
-                      style: AppTextStyles.authSubtitle?.copyWith(
+                      style: AppTextStyles.authSubtitle.copyWith(
                         fontSize: 22.sp,
                         fontWeight: FontWeight.w700,
                         color: Colors.black,
@@ -48,7 +48,7 @@ class SelectionScreen extends StatelessWidget {
                     ),
                     Text(
                       'financial risk',
-                      style: AppTextStyles.authSubtitle?.copyWith(
+                      style: AppTextStyles.authSubtitle.copyWith(
                         fontSize: 22.sp,
                         fontWeight: FontWeight.w700,
                         color: Colors.black,
@@ -63,7 +63,7 @@ class SelectionScreen extends StatelessWidget {
                 /// Subtitle
                 Text(
                   'Choose a platform',
-                  style: AppTextStyles.authSubtitle?.copyWith(
+                  style: AppTextStyles.authSubtitle.copyWith(
                     color: const Color(0xff848484),
                     fontSize: 18.sp,
                     fontWeight: FontWeight.w400,

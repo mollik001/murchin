@@ -47,7 +47,7 @@ class SignInPage extends StatelessWidget {
                 /// Title
                 Text(
                   'Welcome to Pickfair AI',
-                  style: AppTextStyles.authSubtitle?.copyWith(
+                  style: AppTextStyles.authSubtitle.copyWith(
                     fontSize: 24.sp,
                     fontWeight: FontWeight.w700,
                     color: Colors.black,
@@ -62,7 +62,7 @@ class SignInPage extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 6.w),
                   child: Text(
                     'Sign in to access AI-powered predictions!',
-                    style: AppTextStyles.authSubtitle?.copyWith(
+                    style: AppTextStyles.authSubtitle.copyWith(
                       color: const Color(0xff848484),
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w400,
@@ -76,7 +76,7 @@ class SignInPage extends StatelessWidget {
                 /// Sign-in label
                 Text(
                   isIOS ? 'Continue with Apple' : 'Continue with Google',
-                  style: AppTextStyles.authSubtitle?.copyWith(
+                  style: AppTextStyles.authSubtitle.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 16.sp,
                   ),
@@ -134,7 +134,7 @@ class SignInPage extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
                       child: Text(
                         'Secure and private sign-in',
-                        style: AppTextStyles.authSubtitle?.copyWith(
+                        style: AppTextStyles.authSubtitle.copyWith(
                           color: AppColors.gray600,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w500,
@@ -157,7 +157,7 @@ class SignInPage extends StatelessWidget {
                       RichText(
                         textAlign: TextAlign.center,
                         text: TextSpan(
-                          style: AppTextStyles.bodySmall?.copyWith(
+                          style: AppTextStyles.bodySmall.copyWith(
                             color: const Color(0xff848484),
                             fontSize: 13.sp,
                             height: 1.6,
@@ -166,7 +166,7 @@ class SignInPage extends StatelessWidget {
                             const TextSpan(text: 'By clicking the '),
                             TextSpan(
                               text: '"sign-up"',
-                              style: AppTextStyles.bodySmall?.copyWith(
+                              style: AppTextStyles.bodySmall.copyWith(
                                 color: const Color(0xff848484),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13.sp,
@@ -181,7 +181,7 @@ class SignInPage extends StatelessWidget {
                                 onTap: () {},
                                 child: Text(
                                   'Privacy Policy',
-                                  style: AppTextStyles.bodySmall?.copyWith(
+                                  style: AppTextStyles.bodySmall.copyWith(
                                     color: Colors.black,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13.sp,

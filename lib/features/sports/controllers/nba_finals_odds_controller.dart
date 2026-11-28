@@ -25,16 +25,16 @@ class NbaFinalsOddsController extends GetxController {
   final Set<String> _savedDraftkingsEventIds = <String>{};
   final Set<String> _savedBetMgmEventIds = <String>{};
 
-  // NBA Finals odds caching - 30 minutes cache for event page
+  // NBA Finals odds caching - 24 hours cache for event page
   static const String _nbaFinalsCacheKey = 'cached_nba_finals_odds_v1';
   static const String _nbaFinalsCacheTimestampKey = 'cached_nba_finals_timestamp_v1';
-  static const Duration _nbaFinalsCacheDuration = Duration(minutes: 30);
+  static const String _nbaFinalsAiCacheKey = 'cached_nba_finals_ai_v1';
+  static const Duration _nbaFinalsCacheDuration = Duration(hours: 24);
 
   // Singleton HTTP client for connection reuse (keep-alive)
   final http.Client httpClient = http.Client();
 
   // Request deduplication for AI predictions
-  final Map<String, DateTime> _lastAiRequestTime = {};
   final Map<String, Future<http.Response>> _pendingAiRequests = {};
 
   // Public getters for details page access
@@ -104,126 +104,118 @@ class NbaFinalsOddsController extends GetxController {
     return _aiPredictions.containsKey(platform) && _aiPredictions[platform]!.isNotEmpty;
   }
 
-  /// Fetch AI predictions for NBA Finals
+  /// Fetch AI predictions for NBA Finals (delegates to fetchAiPredictionsForAllTeams)
   Future<void> fetchAiPredictions(String platform) async {
+    await fetchAiPredictionsForAllTeams(platform);
+  }
+
+  /// Fetch AI predictions for all teams of a platform in batches of 10,
+  /// prioritizing favorites (lowest odds) in the first batch for instant card display.
+  Future<void> fetchAiPredictionsForAllTeams(String platform) async {
     final odds = getOddsForPlatform(platform);
     if (odds.isEmpty) return;
 
-    // Create cache key for deduplication
-    final cacheKey = 'nba_finals_$platform';
+    final cacheKey = 'nba_finals_all_$platform';
 
     // Check if request is already in progress
     if (_pendingAiRequests.containsKey(cacheKey)) {
-      print("⏳ Waiting for pending NBA Finals AI request: $cacheKey");
-      try {
-        final response = await _pendingAiRequests[cacheKey]!.timeout(
-          const Duration(seconds: 30),
-        );
-        await _processNbaAiResponse(response, platform, odds);
-      } on TimeoutException {
-        print("⚠️ NBA Finals AI API timeout after 30s for $cacheKey");
-        _setAiLoadingComplete(platform);
-      }
+      print("⏳ AI request already in progress for $platform: $cacheKey");
       return;
     }
 
-    // Check if we made a recent request (within 3 seconds)
-    final now = DateTime.now();
-    if (_lastAiRequestTime.containsKey(cacheKey)) {
-      final timeDiff = now.difference(_lastAiRequestTime[cacheKey]!);
-      if (timeDiff.inSeconds < 3) {
-        print("⚡ Skipping duplicate NBA Finals AI request (too soon): $cacheKey");
-        _setAiLoadingComplete(platform);
-        return;
-      }
-    }
-
     isAiLoading.value = true;
-    update(); // Notify listeners that AI is loading
+    update();
+
+    final completer = Completer<http.Response>();
+    _pendingAiRequests[cacheKey] = completer.future;
 
     try {
-      print('=== Fetching AI Predictions for $platform ===');
+      print('=== Fetching AI Predictions for ALL ${odds.length} teams ($platform) in batches ===');
 
-      // AI API can only handle 10 teams at a time, so fetch for first 10 teams (favorites)
-      final teamsToFetch = odds.length > 10 ? odds.take(10).toList() : odds;
-      
-      final teamNames = teamsToFetch.map((odd) => odd.teamName).toList();
-      final teamValues = teamsToFetch.map((odd) {
-        try {
-          return (double.parse(odd.price)).toInt();
-        } catch (e) {
-          return 0;
+      // Sort a copy of odds so lowest odds (favorites) are in batch 1
+      final sortedOdds = List<NbaFinalsOdd>.from(odds)
+        ..sort((a, b) => a.priceValue.compareTo(b.priceValue));
+
+      final batchSize = 10;
+      final existingPredictions = _aiPredictions[platform] ?? <String, String>{};
+      final allPredictions = Map<String, String>.from(existingPredictions);
+
+      for (int i = 0; i < sortedOdds.length; i += batchSize) {
+        final batchEnd = (i + batchSize < sortedOdds.length) ? i + batchSize : sortedOdds.length;
+        final batch = sortedOdds.sublist(i, batchEnd);
+
+        // Check if all teams in this batch already have AI predictions
+        final missingAny = batch.any((odd) => !allPredictions.containsKey(odd.teamName));
+        if (!missingAny && allPredictions.isNotEmpty) {
+          continue; // Already has predictions for this batch
         }
-      }).toList();
 
-      print('Fetching AI for ${teamNames.length} teams: $teamNames');
+        print('Fetching AI batch ${i ~/ batchSize + 1}: teams ${i + 1}-$batchEnd for $platform');
 
-      // Mark request as pending
-      final future = httpClient.post(
-        Uri.parse('${Urls.aiBaseUrl}/nba-finals'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Connection': 'keep-alive',
-        },
-        body: jsonEncode({
-          'team_names': teamNames,
-          'team_values': teamValues,
-        }),
-      );
+        final teamNames = batch.map((odd) => odd.teamName).toList();
+        final teamValues = batch.map((odd) {
+          try {
+            return (double.parse(odd.price)).toInt();
+          } catch (e) {
+            return 0;
+          }
+        }).toList();
 
-      _pendingAiRequests[cacheKey] = future;
-      _lastAiRequestTime[cacheKey] = now;
+        try {
+          final response = await httpClient.post(
+            Uri.parse('${Urls.aiBaseUrl}/nba-finals'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Connection': 'keep-alive',
+            },
+            body: jsonEncode({
+              'team_names': teamNames,
+              'team_values': teamValues,
+            }),
+          ).timeout(const Duration(seconds: 25));
 
-      http.Response response;
-      try {
-        response = await future.timeout(const Duration(seconds: 30)); // Increased from 15s to 30s
-      } on TimeoutException {
-        print("⚠️ NBA Finals AI API timeout after 30s for $platform");
-        response = http.Response('{"error": "timeout"}', 408);
+          if (response.statusCode == 200) {
+            final data = jsonDecode(response.body);
+            final aiPredictionsList = data['AI_prediction'] as List<dynamic>? ?? [];
+
+            print('Batch ${i ~/ batchSize + 1} received: ${aiPredictionsList.length} predictions for $platform');
+
+            for (int j = 0; j < teamNames.length && j < aiPredictionsList.length; j++) {
+              allPredictions[teamNames[j]] = aiPredictionsList[j].toString();
+            }
+
+            // Real-time update after batch 1 (and each subsequent batch) so favorite cards stop shimmering immediately!
+            _aiPredictions[platform] = Map.from(allPredictions);
+            _updateOddsWithAiPredictions(platform);
+            update();
+          } else {
+            print('Batch ${i ~/ batchSize + 1} failed for $platform: ${response.statusCode}');
+          }
+        } catch (e) {
+          print('Batch ${i ~/ batchSize + 1} error for $platform: $e');
+        }
+
+        // Small delay between batches to avoid rate limiting
+        if (i + batchSize < sortedOdds.length) {
+          await Future.delayed(const Duration(milliseconds: 250));
+        }
       }
 
-      await _processNbaAiResponse(response, platform, odds);
-    } catch (e) {
-      print('Error fetching AI predictions for $platform: $e');
-      // Set AI loading to false even on error to stop shimmer
-      _setAiLoadingComplete(platform);
-    } finally {
-      _pendingAiRequests.remove(cacheKey);
-    }
-  }
-
-  /// Process NBA Finals AI response
-  Future<void> _processNbaAiResponse(http.Response response, String platform, List<NbaFinalsOdd> odds) async {
-    print('AI Prediction Response Status: ${response.statusCode}');
-
-    if (response.statusCode == 200) {
-      try {
-        final data = jsonDecode(response.body);
-        final aiPredictions = data['AI_prediction'] as List<dynamic>? ?? [];
-
-        print('AI Predictions received: $aiPredictions (${aiPredictions.length} predictions for ${odds.length} teams)');
-
-        // Store predictions as map of team name to AI value
-        final predictionsMap = <String, String>{};
-        final teamNames = odds.map((odd) => odd.teamName).toList();
-
-        for (int i = 0; i < teamNames.length && i < aiPredictions.length; i++) {
-          predictionsMap[teamNames[i]] = aiPredictions[i].toString();
-        }
-
-        _aiPredictions[platform] = predictionsMap;
-        print('AI predictions stored for $platform: $predictionsMap');
-
-        // Update odds with AI predictions
+      if (allPredictions.isNotEmpty) {
+        _aiPredictions[platform] = allPredictions;
         _updateOddsWithAiPredictions(platform);
-      } catch (e) {
-        print('Error decoding NBA Finals AI response: $e');
+        cacheNbaFinalsOdds();
+      } else {
         _setAiLoadingComplete(platform);
       }
-    } else {
-      print('Failed to fetch AI predictions for $platform: ${response.statusCode}');
-      // Set AI loading to false even on failure to stop shimmer
+    } catch (e) {
+      print('Error in fetchAiPredictionsForAllTeams for $platform: $e');
       _setAiLoadingComplete(platform);
+    } finally {
+      isAiLoading.value = false;
+      _pendingAiRequests.remove(cacheKey);
+      if (!completer.isCompleted) completer.complete(http.Response('', 200));
+      update();
     }
   }
 
@@ -333,12 +325,20 @@ class NbaFinalsOddsController extends GetxController {
         print('Total odds: ${nbaFinalsResponse.results.odds.length}');
         print('Next page: ${nbaFinalsResponse.next}');
 
+        final List<NbaFinalsOdd> mappedOdds = nbaFinalsResponse.results.odds.map((odd) {
+          final existingAi = _aiPredictions[platform]?[odd.teamName];
+          return odd.copyWith(
+            aiPrediction: existingAi ?? odd.aiPrediction,
+            isLoadingAi: false,
+          );
+        }).toList();
+
         if (isLoadMore) {
           final existing = _platformOdds[platform] ?? [];
-          _platformOdds[platform] = [...existing, ...nbaFinalsResponse.results.odds];
+          _platformOdds[platform] = [...existing, ...mappedOdds];
           print('Stored ${_platformOdds[platform]?.length} odds for $platform (added more)');
         } else {
-          _platformOdds[platform] = nbaFinalsResponse.results.odds;
+          _platformOdds[platform] = mappedOdds;
           print('Stored ${_platformOdds[platform]?.length} odds for $platform (initial)');
         }
 
@@ -498,34 +498,37 @@ class NbaFinalsOddsController extends GetxController {
     }
   }
 
-  // ================= NBA FINALS ODDS CACHING (30 MIN) =================
+  // ================= NBA FINALS ODDS CACHING (24 HOURS) =================
 
-  /// Load cached NBA Finals odds
+  /// Load cached NBA Finals odds and AI predictions (stale-while-revalidate)
   Future<bool> loadCachedNbaFinalsOdds() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final cachedTimestampStr = prefs.getString(_nbaFinalsCacheTimestampKey);
 
-      if (cachedTimestampStr == null) {
-        print('No cached NBA Finals odds found');
-        return false;
+      // 1. Restore AI predictions first
+      final cachedAi = prefs.getString(_nbaFinalsAiCacheKey);
+      if (cachedAi != null) {
+        try {
+          final Map<String, dynamic> decodedAi = jsonDecode(cachedAi);
+          decodedAi.forEach((platform, map) {
+            if (map is Map) {
+              _aiPredictions[platform] = map.map((k, v) => MapEntry(k.toString(), v.toString()));
+            }
+          });
+          print('Restored AI predictions from cache for ${_aiPredictions.keys.toList()}');
+        } catch (e) {
+          print('Error restoring cached AI predictions: $e');
+        }
       }
 
-      final timestamp = DateTime.parse(cachedTimestampStr);
-      final now = DateTime.now();
-
-      if (now.difference(timestamp) > _nbaFinalsCacheDuration) {
-        print('NBA Finals odds cache expired (30 min) - will fetch fresh data');
-        return false;
-      }
-
+      // 2. Restore odds
       final cachedData = prefs.getString(_nbaFinalsCacheKey);
       if (cachedData == null) return false;
 
       final List decoded = jsonDecode(cachedData);
 
       // Restore odds from cache
-      if (decoded is List && decoded.isNotEmpty) {
+      if (decoded.isNotEmpty) {
         for (var item in decoded) {
           if (item is Map<String, dynamic>) {
             final platform = item['platform'] as String?;
@@ -538,14 +541,38 @@ class NbaFinalsOddsController extends GetxController {
                 .toList();
 
             if (oddsList.isNotEmpty) {
-              _platformOdds[platform] = oddsList;
-              print('Loaded ${oddsList.length} cached NBA Finals odds for $platform');
+              _aiPredictions.putIfAbsent(platform, () => {});
+              // Also recover AI prediction from individual odds if any
+              for (var odd in oddsList) {
+                if (odd.aiPrediction != null && odd.aiPrediction!.isNotEmpty) {
+                  _aiPredictions[platform]![odd.teamName] = odd.aiPrediction!;
+                }
+              }
+
+              // Re-attach AI predictions to odds
+              _platformOdds[platform] = oddsList.map((odd) {
+                final ai = odd.aiPrediction ?? _aiPredictions[platform]?[odd.teamName];
+                return odd.copyWith(
+                  aiPrediction: ai,
+                  isLoadingAi: false,
+                );
+              }).toList();
+
+              print('Loaded ${oddsList.length} cached NBA Finals odds for $platform (AI predictions: ${_aiPredictions[platform]?.length ?? 0})');
             }
           }
         }
 
         if (_platformOdds.isNotEmpty) {
           update();
+
+          // Check if cache timestamp is still fresh
+          final cachedTimestampStr = prefs.getString(_nbaFinalsCacheTimestampKey);
+          if (cachedTimestampStr != null) {
+            final timestamp = DateTime.parse(cachedTimestampStr);
+            final isFresh = DateTime.now().difference(timestamp) < _nbaFinalsCacheDuration;
+            return isFresh;
+          }
           return true;
         }
       }
@@ -557,7 +584,7 @@ class NbaFinalsOddsController extends GetxController {
     }
   }
 
-  /// Cache NBA Finals odds to local storage (30 min)
+  /// Cache NBA Finals odds & AI predictions to local storage
   Future<void> cacheNbaFinalsOdds() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -574,51 +601,63 @@ class NbaFinalsOddsController extends GetxController {
         });
       }
 
-      if (dataToCache.isEmpty) return;
+      if (dataToCache.isNotEmpty) {
+        await prefs.setString(_nbaFinalsCacheKey, jsonEncode(dataToCache));
+        await prefs.setString(
+          _nbaFinalsCacheTimestampKey,
+          DateTime.now().toIso8601String(),
+        );
+      }
 
-      await prefs.setString(_nbaFinalsCacheKey, jsonEncode(dataToCache));
-      await prefs.setString(
-        _nbaFinalsCacheTimestampKey,
-        DateTime.now().toIso8601String(),
-      );
+      // Also cache AI predictions map explicitly
+      if (_aiPredictions.isNotEmpty) {
+        await prefs.setString(_nbaFinalsAiCacheKey, jsonEncode(_aiPredictions));
+      }
 
-      print('Cached NBA Finals odds for ${_platformOdds.length} platforms (30 min)');
+      print('Cached NBA Finals odds & AI predictions for ${_platformOdds.length} platforms');
     } catch (e) {
       print('Error caching NBA Finals odds: $e');
     }
   }
 
-  /// Fetch NBA Finals odds with caching
+  /// Fetch NBA Finals odds with caching (stale-while-revalidate)
   Future<void> fetchNbaFinalsOddsWithCache() async {
-    // Try to load cached data first
-    final hasValidCache = await loadCachedNbaFinalsOdds();
+    // Try to load cached data first so UI renders immediately
+    final isFreshCache = await loadCachedNbaFinalsOdds();
 
-    if (hasValidCache) {
-      print('NBA Finals: Loaded from cache, fetching fresh data in background');
-      // Fetch fresh data in background
+    if (isFreshCache && _aiPredictions.isNotEmpty) {
+      print('NBA Finals: Loaded fresh cache with AI predictions, checking for background update');
       _fetchNbaFinalsOddsInBackground();
     } else {
-      print('NBA Finals: No valid cache, fetching fresh data');
-      // No valid cache, fetch fresh data
-      await _fetchNbaFinalsOddsInBackground();
+      print('NBA Finals: Cache missing or needs refresh, fetching fresh data and AI in background');
+      _fetchNbaFinalsOddsInBackground();
     }
   }
 
-  /// Fetch fresh NBA Finals odds in background
+  /// Fetch fresh NBA Finals odds and AI predictions in background
   Future<void> _fetchNbaFinalsOddsInBackground() async {
     try {
       print('=== Fetching NBA Finals Odds in Background ===');
 
-      // Only fetch FIRST page for each platform (not all pages)
-      // User can scroll to load more pages via infinite scroll
+      // 1. Fetch all pages for each platform so we have all 30 teams and true favorites
       await Future.wait([
-        fetchNbaFinalsOdds('FanDuel'),
-        fetchNbaFinalsOdds('DraftKings'),
-        fetchNbaFinalsOdds('BetMGM'),
+        fetchAllPagesForPlatform('FanDuel'),
+        fetchAllPagesForPlatform('DraftKings'),
+        fetchAllPagesForPlatform('BetMGM'),
       ]);
 
-      // Cache the fresh data
-      cacheNbaFinalsOdds();
+      // Cache odds immediately
+      await cacheNbaFinalsOdds();
+
+      // 2. Fetch AI predictions for all platforms (favorites first in batch 1!)
+      await Future.wait([
+        fetchAiPredictionsForAllTeams('FanDuel'),
+        fetchAiPredictionsForAllTeams('DraftKings'),
+        fetchAiPredictionsForAllTeams('BetMGM'),
+      ]);
+
+      // Cache odds with complete AI predictions
+      await cacheNbaFinalsOdds();
     } catch (e) {
       print('Error fetching NBA Finals odds in background: $e');
     }

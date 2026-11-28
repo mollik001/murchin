@@ -29,7 +29,7 @@ class AiPredictionController extends GetxController {
     bool isNfl = false,
   }) async {
     // Create cache key for deduplication
-    final cacheKey = '${awayTeam}_vs_${homeTeam}';
+    final cacheKey = '${awayTeam}_vs_$homeTeam';
 
     // Check if request is already in progress
     if (_pendingRequests.containsKey(cacheKey)) {

@@ -26,7 +26,7 @@ void main() async {
   final newWidth = targetSize;
   final newHeight = targetSize;
 
-  print('New image: ${newWidth}x${newHeight}');
+  print('New image: ${newWidth}x$newHeight');
 
   // Create a new image with white background
   final paddedImage = img.Image(width: newWidth, height: newHeight);
